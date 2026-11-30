@@ -64,7 +64,7 @@
   .muted { color: var(--text-2); }
 
   /* decision hero */
-  .hero { display: grid; grid-template-columns: 1fr auto; gap: 16px; align-items: center; border-width: 1px; }
+  .hero { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 16px; align-items: center; border-width: 1px; }
   .hero.CLEAN { background: var(--clean-bg); }
   .hero.DO_NOT_CLEAN { background: var(--ok-bg); }
   .hero.INSUFFICIENT_LIGHT, .hero.NONE { background: var(--wait-bg); }
@@ -83,12 +83,15 @@
   .btn:disabled { opacity: .5; cursor: default; }
 
   /* KPI tiles */
-  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin: 16px 0; }
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: 16px 0; }
+  .kpis > *, .grid2 > *, .hero > * { min-width: 0; }
+  .kpi { padding: 16px; }
   .kpi .label { color: var(--text-2); font-size: 13px; }
-  .kpi .value { font-size: 24px; font-weight: 650; font-variant-numeric: tabular-nums; margin-top: 2px; }
+  .kpi .value { font-size: 22px; font-weight: 650; font-variant-numeric: tabular-nums; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .kpi .unit { font-size: 14px; font-weight: 500; color: var(--text-2); margin-left: 3px; }
   .kpi .note { color: var(--text-2); font-size: 12px; margin-top: 2px; overflow-wrap: anywhere; }
 
-  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .grid2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
   .chart-box { position: relative; height: 260px; }
   .legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: 13px; color: var(--text-2); margin: -4px 0 8px; }
   .legend span { display: inline-flex; align-items: center; gap: 6px; }
@@ -130,8 +133,9 @@
   .empty { text-align: center; padding: 28px 12px; }
   footer { color: var(--text-2); font-size: 12px; margin-top: 28px; text-align: center; }
   @media (max-width: 760px) {
-    .grid2 { grid-template-columns: 1fr; }
-    .hero { grid-template-columns: 1fr; }
+    .grid2 { grid-template-columns: minmax(0, 1fr); }
+    .hero { grid-template-columns: minmax(0, 1fr); }
+    .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .decision { font-size: 28px; }
   }
 </style>
@@ -284,18 +288,18 @@ function renderKpis(r) {
   if (!r) { k.innerHTML = ""; return; }
   const be = breakEven(r);
   const tiles = [
-    ["Power lost to dirt", num(r.loss_percent, 2) + " %", `${num(r.clean_power_w, 3)} W vs ${num(r.dirty_power_w, 3)} W`],
-    ["Energy lost / year", num(r.kwh_lost) + " kWh", `of ${num(r.annual_kwh)} kWh field output`],
-    ["Money lost / year", money(r.dollars_lost), "kWh lost × price"],
-    ["Cost to clean", money(r.cleaning_cost), "labor + supplies"],
-    ["Net savings if cleaned", money(r.dollars_lost - r.cleaning_cost), r.dollars_lost > r.cleaning_cost ? "cleaning pays for itself" : "cleaning costs more"],
-    ["Electricity price", "$" + num(r.price_per_kwh, 4) + "/kWh", r.price_source],
-    ["Break-even loss", be === null ? "—" : num(be, 2) + " %", "clean when loss is above this"],
+    ["Power lost to dirt", num(r.loss_percent, 2), "%", `${num(r.clean_power_w, 3)} W vs ${num(r.dirty_power_w, 3)} W`],
+    ["Energy lost / year", num(r.kwh_lost), "kWh", `of ${num(r.annual_kwh)} kWh field output`],
+    ["Money lost / year", money(r.dollars_lost), "", "kWh lost × price"],
+    ["Cost to clean", money(r.cleaning_cost), "", "labor + supplies"],
+    ["Net savings if cleaned", money(r.dollars_lost - r.cleaning_cost), "",
+      be === null ? "" : `pays off above ${num(be, 2)} % loss`],
+    ["Electricity price", "$" + num(r.price_per_kwh, 4), "/kWh", r.price_source],
   ];
-  k.innerHTML = tiles.map(([l, v, n]) =>
-    `<div class="card kpi"><div class="label">${l}</div><div class="value">${v}</div><div class="note"></div></div>`).join("");
+  k.innerHTML = tiles.map(([l, v, u]) =>
+    `<div class="card kpi"><div class="label">${l}</div><div class="value">${v}${u ? `<span class="unit">${u}</span>` : ""}</div><div class="note"></div></div>`).join("");
   // notes may contain API text -> set as textContent
-  [...k.querySelectorAll(".note")].forEach((el, i) => { el.textContent = tiles[i][2]; });
+  [...k.querySelectorAll(".note")].forEach((el, i) => { el.textContent = tiles[i][3]; });
 }
 
 function renderTable(rows) {

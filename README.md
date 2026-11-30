@@ -2,6 +2,10 @@
 
 Tells a solar-field manager whether cleaning the panels is worth the money.
 
+- **Dashboard:** https://solar-cleaning-advisor-siore.vercel.app
+- **Price API:** https://solar-cleaning-advisor-siore.vercel.app/api/price?state=PA
+- **Push alerts:** install the free ntfy app and subscribe to the topic stored in the Vercel env var `NTFY_TOPIC`
+
 Two small test panels sit next to the field: one is kept clean and one is left dirty.
 An ESP32 measures both and turns the power difference into dollars:
 

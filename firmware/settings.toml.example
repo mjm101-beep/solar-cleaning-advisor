@@ -7,5 +7,5 @@ CIRCUITPY_WIFI_SSID = "your-hotspot-name"
 CIRCUITPY_WIFI_PASSWORD = "your-hotspot-password"
 
 # Dashboard / API
-SOLAR_API_BASE = "https://solar-cleaning-advisor.vercel.app"
+SOLAR_API_BASE = "https://solar-cleaning-advisor-siore.vercel.app"
 SOLAR_DEVICE_TOKEN = "ask-the-team-for-the-device-token"
