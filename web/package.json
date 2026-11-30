@@ -1,0 +1,7 @@
+{
+  "name": "solar-cleaning-advisor",
+  "private": true,
+  "type": "module",
+  "description": "ECEG 301 Team 5 - dashboard + API for the ESP32 solar panel cleaning advisor",
+  "engines": { "node": "22.x" }
+}

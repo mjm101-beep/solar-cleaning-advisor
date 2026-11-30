@@ -1,0 +1,396 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Solar Cleaning Advisor</title>
+<meta name="description" content="Live cleaning decisions from the ECEG 301 Team 5 solar test rig.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>☀️</text></svg>">
+<style>
+  :root {
+    color-scheme: light;
+    --page: #f6f7f9;
+    --surface: #ffffff;
+    --text: #191919;
+    --text-2: #5f6368;
+    --border: rgba(11, 11, 11, 0.10);
+    --grid: #e7e7e7;
+    --axis: #c2c2c2;
+    --series-clean: #257de0;
+    --series-dirty: #f47230;
+    --series-ref: #666666;
+    --clean-bg: #fdecec;   --clean-ink: #b3261e;  --clean-dot: #dc3c3d;
+    --ok-bg: #e7f6ea;      --ok-ink: #006c10;     --ok-dot: #0aac23;
+    --wait-bg: #eef1f5;    --wait-ink: #4a5361;   --wait-dot: #8a94a3;
+    --accent: #1b64be;
+    --radius: 14px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      color-scheme: dark;
+      --page: #0b0b0b; --surface: #191919; --text: #efefef; --text-2: #9c9c9c;
+      --border: rgba(255, 255, 255, 0.10); --grid: #303030; --axis: #474747;
+      --series-clean: #338ced; --series-dirty: #e76624; --series-ref: #9c9c9c;
+      --clean-bg: #3a1616; --clean-ink: #ff8a80; --clean-dot: #dc3c3d;
+      --ok-bg: #12301a;    --ok-ink: #53c556;    --ok-dot: #0aac23;
+      --wait-bg: #23262b;  --wait-ink: #b8c0cc;  --wait-dot: #8a94a3;
+      --accent: #6aabf1;
+    }
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --page: #0b0b0b; --surface: #191919; --text: #efefef; --text-2: #9c9c9c;
+    --border: rgba(255, 255, 255, 0.10); --grid: #303030; --axis: #474747;
+    --series-clean: #338ced; --series-dirty: #e76624; --series-ref: #9c9c9c;
+    --clean-bg: #3a1616; --clean-ink: #ff8a80; --clean-dot: #dc3c3d;
+    --ok-bg: #12301a;    --ok-ink: #53c556;    --ok-dot: #0aac23;
+    --wait-bg: #23262b;  --wait-ink: #b8c0cc;  --wait-dot: #8a94a3;
+    --accent: #6aabf1;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--page); color: var(--text);
+    font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 28px 16px 64px; }
+  header { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px; margin-bottom: 20px; }
+  h1 { font-size: 26px; line-height: 1.2; margin: 0; letter-spacing: -0.01em; }
+  .sub { color: var(--text-2); margin: 4px 0 0; }
+  .live { color: var(--text-2); font-size: 13px; display: flex; align-items: center; gap: 8px; }
+  .live .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ok-dot); }
+  .live.stale .dot { background: var(--wait-dot); }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; }
+  h2 { font-size: 15px; margin: 0 0 12px; font-weight: 600; }
+  .muted { color: var(--text-2); }
+
+  /* decision hero */
+  .hero { display: grid; grid-template-columns: 1fr auto; gap: 16px; align-items: center; border-width: 1px; }
+  .hero.CLEAN { background: var(--clean-bg); }
+  .hero.DO_NOT_CLEAN { background: var(--ok-bg); }
+  .hero.INSUFFICIENT_LIGHT, .hero.NONE { background: var(--wait-bg); }
+  .badge { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
+  .decision { font-size: 34px; font-weight: 700; line-height: 1.15; margin: 6px 0 6px; letter-spacing: -0.01em; }
+  .hero.CLEAN .decision, .hero.CLEAN .badge { color: var(--clean-ink); }
+  .hero.DO_NOT_CLEAN .decision, .hero.DO_NOT_CLEAN .badge { color: var(--ok-ink); }
+  .hero.INSUFFICIENT_LIGHT .decision, .hero.INSUFFICIENT_LIGHT .badge,
+  .hero.NONE .decision, .hero.NONE .badge { color: var(--wait-ink); }
+  .reason { margin: 0; }
+  .btn {
+    appearance: none; border: 1px solid var(--border); background: var(--surface); color: var(--text);
+    border-radius: 10px; padding: 10px 14px; font: inherit; font-weight: 600; cursor: pointer; white-space: nowrap;
+  }
+  .btn:hover { border-color: var(--accent); }
+  .btn:disabled { opacity: .5; cursor: default; }
+
+  /* KPI tiles */
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin: 16px 0; }
+  .kpi .label { color: var(--text-2); font-size: 13px; }
+  .kpi .value { font-size: 24px; font-weight: 650; font-variant-numeric: tabular-nums; margin-top: 2px; }
+  .kpi .note { color: var(--text-2); font-size: 12px; margin-top: 2px; overflow-wrap: anywhere; }
+
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .chart-box { position: relative; height: 260px; }
+  .legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: 13px; color: var(--text-2); margin: -4px 0 8px; }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .legend i { width: 14px; height: 2px; border-radius: 2px; display: inline-block; }
+  .legend i.dash { background: repeating-linear-gradient(90deg, var(--series-ref) 0 4px, transparent 4px 7px) !important; }
+
+  /* calculator */
+  .calc { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; align-items: end; }
+  label.f { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--text-2); }
+  label.f input {
+    font: inherit; color: var(--text); background: var(--page); border: 1px solid var(--border);
+    border-radius: 8px; padding: 8px 10px; width: 100%;
+  }
+  .calc-out { margin-top: 14px; padding: 12px 14px; border-radius: 10px; font-weight: 600; }
+  .calc-out.CLEAN { background: var(--clean-bg); color: var(--clean-ink); }
+  .calc-out.DO_NOT_CLEAN { background: var(--ok-bg); color: var(--ok-ink); }
+
+  /* table */
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+  th, td { text-align: right; padding: 8px 10px; border-bottom: 1px solid var(--grid); white-space: nowrap; }
+  th:first-child, td:first-child, th:last-child, td:last-child { text-align: left; }
+  th { color: var(--text-2); font-weight: 600; }
+  .pill { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
+  .pill::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--wait-dot); }
+  .pill.CLEAN { color: var(--clean-ink); } .pill.CLEAN::before { background: var(--clean-dot); }
+  .pill.DO_NOT_CLEAN { color: var(--ok-ink); } .pill.DO_NOT_CLEAN::before { background: var(--ok-dot); }
+  .pill.INSUFFICIENT_LIGHT { color: var(--wait-ink); }
+
+  .steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; counter-reset: s; padding: 0; margin: 0; list-style: none; }
+  .steps li { counter-increment: s; padding-left: 34px; position: relative; color: var(--text-2); font-size: 14px; }
+  .steps li strong { color: var(--text); display: block; }
+  .steps li::before {
+    content: counter(s); position: absolute; left: 0; top: 0; width: 24px; height: 24px; border-radius: 50%;
+    background: var(--page); border: 1px solid var(--border); color: var(--text); font-size: 12px; font-weight: 700;
+    display: grid; place-items: center;
+  }
+  section { margin-top: 12px; }
+  .empty { text-align: center; padding: 28px 12px; }
+  footer { color: var(--text-2); font-size: 12px; margin-top: 28px; text-align: center; }
+  @media (max-width: 760px) {
+    .grid2 { grid-template-columns: 1fr; }
+    .hero { grid-template-columns: 1fr; }
+    .decision { font-size: 28px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Solar Panel Cleaning Advisor</h1>
+      <p class="sub">ECEG 301 · Team 5 · Live decisions from the ESP32 test-panel rig</p>
+    </div>
+    <div class="live stale" id="live"><span class="dot"></span><span id="liveText">Loading…</span></div>
+  </header>
+
+  <div class="card hero NONE" id="hero">
+    <div>
+      <div class="badge" id="heroBadge">Latest decision</div>
+      <div class="decision" id="heroDecision">Waiting for data…</div>
+      <p class="reason muted" id="heroReason">The ESP32 posts a report after every measuring period.</p>
+    </div>
+    <button class="btn" id="downloadBtn" disabled>Download .txt report</button>
+  </div>
+
+  <div class="kpis" id="kpis"></div>
+
+  <div class="grid2">
+    <div class="card">
+      <h2>Test-panel power (W)</h2>
+      <div class="legend">
+        <span><i style="background:var(--series-clean)"></i>Cleaned panel</span>
+        <span><i style="background:var(--series-dirty)"></i>Uncleaned panel</span>
+      </div>
+      <div class="chart-box"><canvas id="powerChart" aria-label="Power of cleaned and uncleaned test panels over time"></canvas></div>
+    </div>
+    <div class="card">
+      <h2>Power lost to dirt (%)</h2>
+      <div class="legend">
+        <span><i style="background:var(--series-clean)"></i>Measured loss</span>
+        <span><i class="dash"></i>Break-even loss (cleaning pays off above this)</span>
+      </div>
+      <div class="chart-box"><canvas id="lossChart" aria-label="Percent power lost to dirt over time with break-even line"></canvas></div>
+    </div>
+  </div>
+
+  <section class="card">
+    <h2>What-if calculator</h2>
+    <p class="muted" style="margin:-6px 0 12px;font-size:13px">Pre-filled with the latest measurement. Change the field size or cleaning cost to see how the decision moves.</p>
+    <div class="calc">
+      <label class="f">Power lost to dirt (%)<input id="cLoss" type="number" step="0.01" min="0" max="100"></label>
+      <label class="f">Field output (kWh / year)<input id="cKwh" type="number" step="1000" min="0"></label>
+      <label class="f">Electricity price ($ / kWh)<input id="cPrice" type="number" step="0.001" min="0"></label>
+      <label class="f">Cost to clean the field ($)<input id="cCost" type="number" step="10" min="0"></label>
+    </div>
+    <div class="calc-out" id="calcOut"></div>
+  </section>
+
+  <section class="card">
+    <h2>Recent decisions</h2>
+    <div class="table-wrap">
+      <table>
+        <thead><tr>
+          <th>Time</th><th>Cleaned W</th><th>Uncleaned W</th><th>Loss %</th><th>$ lost / yr</th><th>Cost to clean</th><th>$/kWh</th><th>Decision</th>
+        </tr></thead>
+        <tbody id="rows"><tr><td colspan="8" class="empty muted">No reports yet.</td></tr></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>How the decision is made</h2>
+    <ol class="steps">
+      <li><strong>Measure</strong>Two INA219 sensors read voltage × current of a cleaned and an uncleaned test panel.</li>
+      <li><strong>Compare</strong>% lost = (cleaned − uncleaned) ÷ cleaned × 100, using energy over the measuring period.</li>
+      <li><strong>Scale up</strong>kWh lost per year = % lost × the field's average kWh per year.</li>
+      <li><strong>Price it</strong>$ lost = kWh lost × $/kWh from the EIA (or PJM) electricity price API.</li>
+      <li><strong>Decide</strong>If $ lost &gt; $ to clean → clean, and the manager is notified. Otherwise keep monitoring.</li>
+    </ol>
+  </section>
+
+  <footer>Data: ESP32-S3 Feather + 2 × INA219 → Vercel API → Supabase. Prices: U.S. EIA Open Data / PJM Data Miner 2.</footer>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script>
+const $ = (id) => document.getElementById(id);
+const LABEL = { CLEAN: "Clean the panels", DO_NOT_CLEAN: "Do not clean", INSUFFICIENT_LIGHT: "Waiting for sunlight" };
+const SHORT = { CLEAN: "Clean", DO_NOT_CLEAN: "Don't clean", INSUFFICIENT_LIGHT: "Too dark" };
+const money = (n) => "$" + Number(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const num = (n, d = 0) => Number(n).toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d });
+const fmtTime = (iso) => new Date(iso).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit", second: "2-digit" });
+const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+
+let latest = null;
+let charts = {};
+
+function breakEven(r) {
+  const denom = r.annual_kwh * r.price_per_kwh;
+  return denom > 0 ? (r.cleaning_cost / denom) * 100 : null;
+}
+
+function ago(iso) {
+  const s = Math.round((Date.now() - new Date(iso).getTime()) / 1000);
+  if (s < 60) return `${s}s ago`;
+  if (s < 3600) return `${Math.round(s / 60)} min ago`;
+  if (s < 86400) return `${Math.round(s / 3600)} h ago`;
+  return `${Math.round(s / 86400)} days ago`;
+}
+
+function reasonFor(r) {
+  if (r.decision === "INSUFFICIENT_LIGHT") return `The cleaned panel averaged ${num(r.clean_power_w, 4)} W — too dark to compare the panels.`;
+  const be = breakEven(r);
+  if (r.decision === "CLEAN") return `Dirt costs ${money(r.dollars_lost)} per year, more than the ${money(r.cleaning_cost)} it costs to clean.`;
+  if (be !== null && r.loss_percent < 1) return `Only ${num(r.loss_percent, 2)}% loss — within sensor and panel tolerance.`;
+  return `Dirt costs ${money(r.dollars_lost)} per year, less than the ${money(r.cleaning_cost)} cleaning cost.`;
+}
+
+function txtReport(r) {
+  const be = breakEven(r);
+  const line = "=".repeat(52), thin = "-".repeat(52);
+  return [
+    line, "  SOLAR PANEL CLEANING REPORT", "  " + new Date(r.created_at).toLocaleString(), line,
+    `Device                 : ${r.device_id}`,
+    `Cleaned panel power    : ${num(r.clean_power_w, 4)} W`,
+    `Uncleaned panel power  : ${num(r.dirty_power_w, 4)} W`,
+    r.period_seconds ? `Measured over          : ${r.period_seconds} s (${r.sample_count} samples)` : null,
+    `Power lost to dirt     : ${num(r.loss_percent, 2)} %`, thin,
+    `Field output per year  : ${num(r.annual_kwh)} kWh`,
+    `Energy lost per year   : ${num(r.kwh_lost)} kWh`,
+    `Electricity price      : $${num(r.price_per_kwh, 4)} /kWh  (${r.price_source})`,
+    `Money lost per year    : ${money(r.dollars_lost)}`,
+    `Cost to clean          : ${money(r.cleaning_cost)}`,
+    `Net savings if cleaned : ${money(r.dollars_lost - r.cleaning_cost)}`,
+    be !== null ? `Break-even power loss  : ${num(be, 2)} %` : null, thin,
+    `>>> DECISION: ${LABEL[r.decision].toUpperCase()}`, "    " + reasonFor(r), line,
+  ].filter(Boolean).join("\n") + "\n";
+}
+
+function renderHero(r) {
+  const hero = $("hero");
+  hero.className = "card hero " + (r ? r.decision : "NONE");
+  if (!r) return;
+  $("heroBadge").textContent = (r.decision === "CLEAN" ? "⚠ " : r.decision === "DO_NOT_CLEAN" ? "✓ " : "☾ ") + "Latest decision · " + fmtTime(r.created_at);
+  $("heroDecision").textContent = LABEL[r.decision];
+  $("heroReason").textContent = reasonFor(r) + (r.notified ? " Manager notified." : "");
+  $("downloadBtn").disabled = false;
+}
+
+function renderKpis(r) {
+  const k = $("kpis");
+  if (!r) { k.innerHTML = ""; return; }
+  const be = breakEven(r);
+  const tiles = [
+    ["Power lost to dirt", num(r.loss_percent, 2) + " %", `${num(r.clean_power_w, 3)} W vs ${num(r.dirty_power_w, 3)} W`],
+    ["Energy lost / year", num(r.kwh_lost) + " kWh", `of ${num(r.annual_kwh)} kWh field output`],
+    ["Money lost / year", money(r.dollars_lost), "kWh lost × price"],
+    ["Cost to clean", money(r.cleaning_cost), "labor + supplies"],
+    ["Net savings if cleaned", money(r.dollars_lost - r.cleaning_cost), r.dollars_lost > r.cleaning_cost ? "cleaning pays for itself" : "cleaning costs more"],
+    ["Electricity price", "$" + num(r.price_per_kwh, 4) + "/kWh", r.price_source],
+    ["Break-even loss", be === null ? "—" : num(be, 2) + " %", "clean when loss is above this"],
+  ];
+  k.innerHTML = tiles.map(([l, v, n]) =>
+    `<div class="card kpi"><div class="label">${l}</div><div class="value">${v}</div><div class="note"></div></div>`).join("");
+  // notes may contain API text -> set as textContent
+  [...k.querySelectorAll(".note")].forEach((el, i) => { el.textContent = tiles[i][2]; });
+}
+
+function renderTable(rows) {
+  const tb = $("rows");
+  if (!rows.length) { tb.innerHTML = `<tr><td colspan="8" class="empty muted">No reports yet. Power on the ESP32 with Wi-Fi set up in settings.toml.</td></tr>`; return; }
+  tb.innerHTML = rows.slice(0, 50).map((r) => `<tr>
+    <td>${fmtTime(r.created_at)}</td>
+    <td>${num(r.clean_power_w, 4)}</td><td>${num(r.dirty_power_w, 4)}</td>
+    <td>${num(r.loss_percent, 2)}</td><td>${money(r.dollars_lost)}</td><td>${money(r.cleaning_cost)}</td>
+    <td>${num(r.price_per_kwh, 4)}</td>
+    <td><span class="pill ${r.decision}">${SHORT[r.decision]}${r.notified ? " · notified" : ""}</span></td></tr>`).join("");
+}
+
+function chartBase(yTitle) {
+  const grid = css("--grid"), axis = css("--axis"), ink = css("--text-2");
+  return {
+    responsive: true, maintainAspectRatio: false, animation: false,
+    interaction: { mode: "index", intersect: false },
+    plugins: { legend: { display: false }, tooltip: { padding: 10 } },
+    elements: { point: { radius: 0, hoverRadius: 5, hitRadius: 12 }, line: { borderWidth: 2, tension: 0.2 } },
+    scales: {
+      x: { ticks: { color: ink, maxTicksLimit: 6, maxRotation: 0 }, grid: { display: false }, border: { color: axis } },
+      y: { beginAtZero: true, title: { display: true, text: yTitle, color: ink }, ticks: { color: ink }, grid: { color: grid }, border: { display: false } },
+    },
+  };
+}
+
+function renderCharts(rows) {
+  if (!window.Chart) return;
+  const data = rows.filter((r) => r.decision !== "INSUFFICIENT_LIGHT").slice(0, 200).reverse();
+  const labels = data.map((r) => new Date(r.created_at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }));
+  const sets = {
+    powerChart: [
+      { label: "Cleaned panel (W)", data: data.map((r) => r.clean_power_w), borderColor: css("--series-clean"), backgroundColor: css("--series-clean") },
+      { label: "Uncleaned panel (W)", data: data.map((r) => r.dirty_power_w), borderColor: css("--series-dirty"), backgroundColor: css("--series-dirty") },
+    ],
+    lossChart: [
+      { label: "Loss (%)", data: data.map((r) => r.loss_percent), borderColor: css("--series-clean"), backgroundColor: css("--series-clean") },
+      { label: "Break-even (%)", data: data.map((r) => breakEven(r)), borderColor: css("--series-ref"), backgroundColor: css("--series-ref"), borderDash: [4, 3], borderWidth: 1.5 },
+    ],
+  };
+  for (const id of Object.keys(sets)) {
+    if (charts[id]) { charts[id].data.labels = labels; charts[id].data.datasets = sets[id]; charts[id].update(); continue; }
+    charts[id] = new Chart($(id), { type: "line", data: { labels, datasets: sets[id] }, options: chartBase(id === "powerChart" ? "Watts" : "Percent") });
+  }
+}
+
+function calc() {
+  const loss = parseFloat($("cLoss").value) || 0, kwh = parseFloat($("cKwh").value) || 0;
+  const price = parseFloat($("cPrice").value) || 0, cost = parseFloat($("cCost").value) || 0;
+  const lost = (loss / 100) * kwh * price;
+  const clean = loss >= 1 && lost > cost;
+  const out = $("calcOut");
+  out.className = "calc-out " + (clean ? "CLEAN" : "DO_NOT_CLEAN");
+  const be = kwh * price > 0 ? ` · break-even loss ${num((cost / (kwh * price)) * 100, 2)} %` : "";
+  out.textContent = `${clean ? "⚠ Clean" : "✓ Don't clean"} — dirt costs ${money(lost)}/yr vs ${money(cost)} to clean (net ${money(lost - cost)})${be}`;
+}
+["cLoss", "cKwh", "cPrice", "cCost"].forEach((id) => $(id).addEventListener("input", calc));
+
+function fillCalc(r) {
+  if ($("cKwh").dataset.touched) return;
+  $("cLoss").value = r ? Number(r.loss_percent).toFixed(2) : 3;
+  $("cKwh").value = r ? r.annual_kwh : 600000;
+  $("cPrice").value = r ? Number(r.price_per_kwh).toFixed(4) : 0.1374;
+  $("cCost").value = r ? r.cleaning_cost : 750;
+  calc();
+}
+["cLoss", "cKwh", "cPrice", "cCost"].forEach((id) => $(id).addEventListener("input", () => { $("cKwh").dataset.touched = 1; }));
+
+$("downloadBtn").addEventListener("click", () => {
+  if (!latest) return;
+  const blob = new Blob([txtReport(latest)], { type: "text/plain" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `cleaning-report-${new Date(latest.created_at).toISOString().slice(0, 16).replace(/[:T]/g, "-")}.txt`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+});
+
+async function load() {
+  try {
+    const res = await fetch("/api/reports?limit=300", { cache: "no-store" });
+    const { reports = [] } = await res.json();
+    latest = reports[0] || null;
+    renderHero(latest); renderKpis(latest); renderTable(reports); renderCharts(reports); fillCalc(latest);
+    const fresh = latest && Date.now() - new Date(latest.created_at).getTime() < 10 * 60 * 1000;
+    $("live").classList.toggle("stale", !fresh);
+    $("liveText").textContent = latest ? `Last report ${ago(latest.created_at)} · refreshes every 30 s` : "No reports yet · refreshes every 30 s";
+  } catch (e) {
+    $("liveText").textContent = "Could not load data — retrying";
+  }
+}
+load();
+setInterval(load, 30000);
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { Object.values(charts).forEach((c) => c.destroy()); charts = {}; load(); });
+</script>
+</body>
+</html>

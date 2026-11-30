@@ -1,0 +1,11 @@
+# secrets - never commit
+.device_token
+.ntfy_topic
+settings.toml
+.env*
+.vercel
+node_modules
+__pycache__/
+*.pyc
+.DS_Store
+._*
