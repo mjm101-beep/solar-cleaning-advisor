@@ -34,6 +34,9 @@ def percent_loss(clean, dirty, match_factor=1.0):
     return loss if loss > 0 else 0.0
 
 
+DAYS_PER_YEAR = 365
+
+
 def evaluate(clean_wh, dirty_wh, avg_clean_power_w, annual_kwh, price_per_kwh,
              cost_to_clean, min_clean_power_w=0.005, loss_threshold_percent=1.0,
              match_factor=1.0):
@@ -49,6 +52,9 @@ def evaluate(clean_wh, dirty_wh, avg_clean_power_w, annual_kwh, price_per_kwh,
         "loss_percent": 0.0,
         "kwh_lost": 0.0,
         "dollars_lost": 0.0,
+        "kwh_lost_per_day": 0.0,
+        "dollars_lost_per_day": 0.0,
+        "payback_days": None,          # days of dirt losses that add up to one cleaning
         "cleaning_cost": cost_to_clean,
         "net_savings": -cost_to_clean,
         "break_even_loss_percent": None,
@@ -74,6 +80,11 @@ def evaluate(clean_wh, dirty_wh, avg_clean_power_w, annual_kwh, price_per_kwh,
     result["kwh_lost"] = kwh_lost
     result["dollars_lost"] = dollars_lost
     result["net_savings"] = dollars_lost - cost_to_clean
+    # Shown per day: a year of losses / 365. Cleaning pays for itself in cost / ($ lost per day) days.
+    result["kwh_lost_per_day"] = kwh_lost / DAYS_PER_YEAR
+    result["dollars_lost_per_day"] = dollars_lost / DAYS_PER_YEAR
+    if dollars_lost > 0:
+        result["payback_days"] = cost_to_clean / result["dollars_lost_per_day"]
 
     # Flow diagram, first diamond: is the uncleaned power noticeably lower than the cleaned?
     if loss < loss_threshold_percent:
@@ -82,13 +93,16 @@ def evaluate(clean_wh, dirty_wh, avg_clean_power_w, annual_kwh, price_per_kwh,
         return result
 
     # Flow diagram, second diamond: does dirt cost more than cleaning?
+    # (a year of losses > one cleaning  <=>  cleaning pays for itself in under 365 days)
+    per_day = result["dollars_lost_per_day"]
+    days = result["payback_days"]
     if dollars_lost > cost_to_clean:
         result["decision"] = CLEAN
-        result["reason"] = "Dirt costs $%.2f/yr, more than the $%.2f cleaning cost." % (
-            dollars_lost, cost_to_clean)
+        result["reason"] = "Dirt costs $%.2f/day; the $%.2f cleaning pays for itself in %.0f days." % (
+            per_day, cost_to_clean, days)
     else:
-        result["reason"] = "Dirt costs $%.2f/yr, less than the $%.2f cleaning cost." % (
-            dollars_lost, cost_to_clean)
+        result["reason"] = "Dirt costs $%.2f/day; the $%.2f cleaning would take %.0f days (over a year) to pay off." % (
+            per_day, cost_to_clean, days)
     return result
 
 
@@ -114,13 +128,14 @@ def format_report(r, clean_w, dirty_w, price_per_kwh, price_source, annual_kwh,
     lines += [
         "Power lost to dirt     : %8.2f %%" % r["loss_percent"],
         "-" * 52,
-        "Field output per year  : %10.0f kWh" % annual_kwh,
-        "Energy lost per year   : %10.0f kWh" % r["kwh_lost"],
+        "Field output per day   : %10.1f kWh" % (annual_kwh / DAYS_PER_YEAR),
+        "Energy lost per day    : %10.1f kWh" % r["kwh_lost_per_day"],
         "Electricity price      : $%9.4f /kWh  (%s)" % (price_per_kwh, price_source),
-        "Money lost per year    : $%9.2f" % r["dollars_lost"],
+        "Money lost per day     : $%9.2f" % r["dollars_lost_per_day"],
         "Cost to clean          : $%9.2f" % r["cleaning_cost"],
-        "Net savings if cleaned : $%9.2f" % r["net_savings"],
     ]
+    if r["payback_days"] is not None:
+        lines.append("Cleaning pays off in   : %8.0f days  (clean if under %d)" % (r["payback_days"], DAYS_PER_YEAR))
     if r["break_even_loss_percent"] is not None:
         lines.append("Break-even power loss  : %8.2f %%" % r["break_even_loss_percent"])
     lines += [

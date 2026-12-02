@@ -17,6 +17,9 @@ $ lost / yr    = kWh lost × $/kWh                                (electricity p
 decision       = CLEAN if $ lost > $ to clean, else DO NOT CLEAN (manager input: wage × hours + supplies)
 ```
 
+Everything is **displayed per day** (dashboard, .txt report, email, serial): kWh lost/day and $ lost/day = yearly ÷ 365,
+plus "cleaning pays for itself in N days" = cost to clean ÷ $ lost per day. CLEAN ⇔ N < 365, the same rule as above.
+
 The result is printed to the serial terminal, shown on the board's NeoPixel
 (red = clean, green = don't clean, blue = too dark), and — when Wi-Fi is set up —
 sent to the web dashboard, which stores it in Supabase and notifies the manager.

@@ -68,7 +68,21 @@ class TestEvaluate(unittest.TestCase):
         r = sd.evaluate(1.00, 0.97, 0.5, self.ANNUAL, self.PRICE, self.COST)
         text = sd.format_report(r, 0.5, 0.485, self.PRICE, "EIA", self.ANNUAL, 60)
         self.assertIn("DECISION: CLEAN THE PANELS", text)
-        self.assertIn("2473.20", text)
+        self.assertIn("Money lost per day     : $     6.78", text)   # $2,473.20 / 365
+        self.assertIn("Cleaning pays off in   :      111 days", text)
+
+    def test_per_day_and_payback(self):
+        # 3% of 600,000 kWh/yr = 49.3 kWh/day = $6.78/day -> $750 pays back in ~111 days
+        r = sd.evaluate(1.00, 0.97, 0.5, self.ANNUAL, self.PRICE, self.COST)
+        self.assertAlmostEqual(r["kwh_lost_per_day"], 18000 / 365)
+        self.assertAlmostEqual(r["dollars_lost_per_day"], 2473.2 / 365)
+        self.assertAlmostEqual(r["payback_days"], 750 / (2473.2 / 365))
+        self.assertIn("$6.78/day", r["reason"])
+
+    def test_payback_over_a_year_means_do_not_clean(self):
+        r = sd.evaluate(1.0, 0.985, 0.5, 20000, self.PRICE, self.COST)
+        self.assertGreater(r["payback_days"], 365)
+        self.assertEqual(r["decision"], sd.DO_NOT_CLEAN)
 
 
 if __name__ == "__main__":

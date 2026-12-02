@@ -253,7 +253,7 @@
     <div class="table-wrap">
       <table>
         <thead><tr>
-          <th>Time</th><th>Cleaned W</th><th>Uncleaned W</th><th>Loss %</th><th>$ lost / yr</th><th>Cost to clean</th><th>$/kWh</th><th>Decision</th>
+          <th>Time</th><th>Cleaned W</th><th>Uncleaned W</th><th>Loss %</th><th>$ lost / day</th><th>Pays off in</th><th>$/kWh</th><th>Decision</th>
         </tr></thead>
         <tbody id="rows"><tr><td colspan="8" class="empty muted">No reports yet.</td></tr></tbody>
       </table>
@@ -265,7 +265,7 @@
     <p class="muted" style="margin:-4px 0 12px;font-size:13px">Your site's numbers, pre-filled with the latest measurement and today's price. Change them to see how the decision would move.</p>
     <div class="calc">
       <label class="f">Power lost to dirt (%)<input id="cLoss" type="number" step="0.01" min="0" max="100"></label>
-      <label class="f">Field output (kWh / year)<input id="cKwh" type="number" step="1000" min="0"></label>
+      <label class="f">Field output (kWh / day)<input id="cKwh" type="number" step="10" min="0"></label>
       <label class="f">Electricity price ($ / kWh)<input id="cPrice" type="number" step="0.001" min="0"></label>
       <label class="f">Cost to clean the field ($)<input id="cCost" type="number" step="10" min="0"></label>
     </div>
@@ -319,6 +319,18 @@ function kv(el, pairs) {
   }
 }
 
+const DAYS = 365;
+// The database stores a year of losses (the project spec); everything is shown per day.
+function perDay(r) {
+  const kwh = r.kwh_lost / DAYS, dollars = r.dollars_lost / DAYS;
+  return { field: r.annual_kwh / DAYS, kwh, dollars, payback: dollars > 0 ? r.cleaning_cost / dollars : null };
+}
+function days(n) {
+  if (n === null || !isFinite(n)) return "never";
+  if (n > 3650) return "over 10 years";
+  return `${num(n)} day${Math.round(n) === 1 ? "" : "s"}`;
+}
+
 function breakEven(r) {
   const denom = r.annual_kwh * r.price_per_kwh;
   return denom > 0 ? (r.cleaning_cost / denom) * 100 : null;
@@ -335,13 +347,14 @@ function ago(iso) {
 function reasonFor(r) {
   if (r.decision === "INSUFFICIENT_LIGHT") return `The cleaned panel averaged ${num(r.clean_power_w, 4)} W — too dark to compare the panels.`;
   const be = breakEven(r);
-  if (r.decision === "CLEAN") return `Dirt costs ${money(r.dollars_lost)} per year, more than the ${money(r.cleaning_cost)} it costs to clean.`;
+  const d = perDay(r);
+  if (r.decision === "CLEAN") return `Dirt costs ${money(d.dollars)} per day — the ${money(r.cleaning_cost)} cleaning pays for itself in ${days(d.payback)}.`;
   if (be !== null && r.loss_percent < 1) return `Only ${num(r.loss_percent, 2)}% loss — within sensor and panel tolerance.`;
-  return `Dirt costs ${money(r.dollars_lost)} per year, less than the ${money(r.cleaning_cost)} cleaning cost.`;
+  return `Dirt costs ${money(d.dollars)} per day — the ${money(r.cleaning_cost)} cleaning would take ${days(d.payback)} to pay off, longer than a year.`;
 }
 
 function txtReport(r) {
-  const be = breakEven(r);
+  const be = breakEven(r), d = perDay(r), dark = r.decision === "INSUFFICIENT_LIGHT";
   const line = "=".repeat(52), thin = "-".repeat(52);
   return [
     line, "  SOLAR PANEL CLEANING REPORT", `  ${SITE.name} - ${SITE.place}`, "  " + new Date(r.created_at).toLocaleString(), line,
@@ -350,12 +363,12 @@ function txtReport(r) {
     `Uncleaned panel power  : ${num(r.dirty_power_w, 4)} W`,
     r.period_seconds ? `Measured over          : ${r.period_seconds} s (${r.sample_count} samples)` : null,
     `Power lost to dirt     : ${num(r.loss_percent, 2)} %`, thin,
-    `Field output per year  : ${num(r.annual_kwh)} kWh`,
-    `Energy lost per year   : ${num(r.kwh_lost)} kWh`,
+    `Field output per day   : ${num(d.field, 1)} kWh`,
+    `Energy lost per day    : ${dark ? "- (too dark)" : num(d.kwh, 1) + " kWh"}`,
     `Electricity price      : $${num(r.price_per_kwh, 4)} /kWh  (${r.price_source})`,
-    `Money lost per year    : ${money(r.dollars_lost)}`,
+    `Money lost per day     : ${dark ? "- (too dark)" : money(d.dollars)}`,
     `Cost to clean          : ${money(r.cleaning_cost)}`,
-    `Net savings if cleaned : ${money(r.dollars_lost - r.cleaning_cost)}`,
+    dark ? null : `Cleaning pays off in   : ${days(d.payback)} (clean if under ${DAYS})`,
     be !== null ? `Break-even power loss  : ${num(be, 2)} %` : null, thin,
     `>>> DECISION: ${LABEL[r.decision].toUpperCase()}`, "    " + reasonFor(r), line,
   ].filter(Boolean).join("\n") + "\n";
@@ -369,11 +382,11 @@ function renderStatic() {
   $("sitePlace").textContent = "📍 " + SITE.place;
   $("siteCoords").textContent = `${Math.abs(SITE.lat).toFixed(3)}° ${SITE.lat >= 0 ? "N" : "S"}, ${Math.abs(SITE.lon).toFixed(3)}° ${SITE.lon >= 0 ? "E" : "W"}`;
   kv($("ruleInfo"), [
-    ["Field output", `${num(SITE.annualKwh)} kWh/yr`],
+    ["Field output", `${num(SITE.annualKwh / DAYS)} kWh/day`],
     ["Cleaning labor", `${SITE.hours} h × ${money(SITE.wage)}/h`],
     ["Supplies", money(SITE.supplies)],
     ["Cost to clean", money(cleaningCost)],
-    ["Clean when", "$ lost/yr > cost to clean"],
+    ["Clean when", `pays for itself in < ${DAYS} days`],
   ]);
 }
 
@@ -434,21 +447,23 @@ function renderKpis(r) {
     const dark = `too dark to measure (${num(r.clean_power_w, 3)} W vs ${num(r.dirty_power_w, 3)} W)`;
     const t = [
       ["Power lost to dirt", "—", "", dark],
-      ["Energy lost / year", "—", "", "needs daylight"],
-      ["Money lost / year", "—", "", "needs daylight"],
+      ["Energy lost / day", "—", "", "needs daylight"],
+      ["Money lost / day", "—", "", "needs daylight"],
       ["Cost to clean", money(r.cleaning_cost), "", "labor + supplies"],
-      ["Net savings if cleaned", "—", "", be === null ? "" : `pays off above ${num(be, 2)} % loss`],
+      ["Cleaning pays off in", "—", "", be === null ? "" : `worth it above ${num(be, 2)} % loss`],
     ];
     k.innerHTML = t.map(([l, v]) => `<div class="card kpi"><div class="label">${l}</div><div class="value">${v}</div><div class="note"></div></div>`).join("");
     [...k.querySelectorAll(".note")].forEach((el, i) => { el.textContent = t[i][3]; });
     return;
   }
+  const d = perDay(r);
+  const pay = d.payback === null ? ["never", ""] : d.payback > 3650 ? ["10+", "years"] : [num(d.payback), "days"];
   const tiles = [
     ["Power lost to dirt", num(r.loss_percent, 2), "%", `${num(r.clean_power_w, 3)} W vs ${num(r.dirty_power_w, 3)} W`],
-    ["Energy lost / year", num(r.kwh_lost), "kWh", `of ${num(r.annual_kwh)} kWh field output`],
-    ["Money lost / year", money(r.dollars_lost), "", "kWh lost × price"],
+    ["Energy lost / day", num(d.kwh, 1), "kWh", `of ${num(d.field)} kWh/day field output`],
+    ["Money lost / day", money(d.dollars), "", "kWh lost × price"],
     ["Cost to clean", money(r.cleaning_cost), "", "labor + supplies"],
-    ["Net savings if cleaned", money(r.dollars_lost - r.cleaning_cost), "", be === null ? "" : `pays off above ${num(be, 2)} % loss`],
+    ["Cleaning pays off in", pay[0], pay[1], `clean if under ${DAYS} days`],
   ];
   k.innerHTML = tiles.map(([l, v, u]) =>
     `<div class="card kpi"><div class="label">${l}</div><div class="value">${v}${u ? `<span class="unit">${u}</span>` : ""}</div><div class="note"></div></div>`).join("");
@@ -461,7 +476,9 @@ function renderTable(rows) {
   tb.innerHTML = rows.slice(0, 50).map((r) => `<tr>
     <td>${fmtTime(r.created_at)}</td>
     <td>${num(r.clean_power_w, 4)}</td><td>${num(r.dirty_power_w, 4)}</td>
-    <td>${num(r.loss_percent, 2)}</td><td>${money(r.dollars_lost)}</td><td>${money(r.cleaning_cost)}</td>
+    ${r.decision === "INSUFFICIENT_LIGHT"
+      ? `<td>—</td><td>—</td><td>—</td>`
+      : `<td>${num(r.loss_percent, 2)}</td><td>${money(perDay(r).dollars)}</td><td>${days(perDay(r).payback)}</td>`}
     <td>${num(r.price_per_kwh, 4)}</td>
     <td><span class="pill ${r.decision}">${SHORT[r.decision]}${r.notified ? " · notified" : ""}</span></td></tr>`).join("");
 }
@@ -502,14 +519,15 @@ function renderCharts(rows) {
 }
 
 function calc() {
-  const loss = parseFloat($("cLoss").value) || 0, kwh = parseFloat($("cKwh").value) || 0;
+  const loss = parseFloat($("cLoss").value) || 0, kwhDay = parseFloat($("cKwh").value) || 0;
   const p = parseFloat($("cPrice").value) || 0, cost = parseFloat($("cCost").value) || 0;
-  const lost = (loss / 100) * kwh * p;
-  const clean = loss >= 1 && lost > cost;
+  const lostDay = (loss / 100) * kwhDay * p;
+  const payback = lostDay > 0 ? cost / lostDay : null;
+  const clean = loss >= 1 && payback !== null && payback < DAYS;
   const out = $("calcOut");
   out.className = "calc-out " + (clean ? "CLEAN" : "DO_NOT_CLEAN");
-  const be = kwh * p > 0 ? ` · break-even loss ${num((cost / (kwh * p)) * 100, 2)} %` : "";
-  out.textContent = `${clean ? "⚠ Clean" : "✓ Don't clean"} — dirt costs ${money(lost)}/yr vs ${money(cost)} to clean (net ${money(lost - cost)})${be}`;
+  const be = kwhDay * p > 0 ? ` · worth it above ${num((cost / (kwhDay * DAYS * p)) * 100, 2)} % loss` : "";
+  out.textContent = `${clean ? "⚠ Clean" : "✓ Don't clean"} — dirt costs ${money(lostDay)}/day, so the ${money(cost)} cleaning pays for itself in ${days(payback)}${be}`;
 }
 const CALC_IDS = ["cLoss", "cKwh", "cPrice", "cCost"];
 CALC_IDS.forEach((id) => $(id).addEventListener("input", () => { $("cKwh").dataset.touched = 1; calc(); }));
@@ -517,7 +535,7 @@ CALC_IDS.forEach((id) => $(id).addEventListener("input", () => { $("cKwh").datas
 function fillCalc() {
   if ($("cKwh").dataset.touched) return;
   $("cLoss").value = latest && latest.decision !== "INSUFFICIENT_LIGHT" ? Number(latest.loss_percent).toFixed(2) : 3;
-  $("cKwh").value = SITE.annualKwh;
+  $("cKwh").value = (SITE.annualKwh / DAYS).toFixed(1);
   $("cPrice").value = (price ? price.price_per_kwh : latest ? Number(latest.price_per_kwh) : 0.1374).toFixed(4);
   $("cCost").value = cleaningCost;
   calc();
