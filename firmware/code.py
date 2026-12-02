@@ -128,6 +128,31 @@ def read_panel(sensor):
 # WI-FI + WEB (optional - everything still works offline with terminal output)
 # =============================================================================
 requests = None
+_ca_index = 0          # which root certificate (root_certs.ROOT_CAS) the HTTPS context trusts
+
+
+def make_ssl_context():
+    import ssl
+    ctx = ssl.create_default_context()
+    try:
+        from root_certs import ROOT_CAS
+        ctx.load_verify_locations(cadata=ROOT_CAS[_ca_index % len(ROOT_CAS)][1])
+    except ImportError:
+        print("root_certs.py missing - using built-in certificates")
+    return ctx
+
+
+def is_cert_error(e):
+    return "X509" in str(e) or -12288 in getattr(e, "args", ())
+
+
+def on_cert_error():
+    """Vercel's certificate chain changed: trust the next root CA and rebuild the session."""
+    global _ca_index, requests
+    from root_certs import ROOT_CAS
+    _ca_index += 1
+    requests = None
+    print("HTTPS certificate rejected - switching to", ROOT_CAS[_ca_index % len(ROOT_CAS)][0])
 
 
 def connect_wifi():
@@ -144,8 +169,7 @@ def connect_wifi():
             wifi.radio.connect(WIFI_SSID, WIFI_PASSWORD)
         print("Wi-Fi connected, IP", wifi.radio.ipv4_address)
         pool = adafruit_connection_manager.get_radio_socketpool(wifi.radio)
-        ssl_context = adafruit_connection_manager.get_radio_ssl_context(wifi.radio)
-        requests = adafruit_requests.Session(pool, ssl_context)
+        requests = adafruit_requests.Session(pool, make_ssl_context())
     except Exception as e:
         print("Wi-Fi failed:", e, "-> offline mode")
         requests = None
@@ -182,6 +206,8 @@ def get_price():
         _price["at"] = now
     except Exception as e:
         print("Price API failed:", e, "- using", _price["source"])
+        if is_cert_error(e):
+            on_cert_error()
     return _price["value"], _price["source"]
 
 
@@ -201,6 +227,8 @@ def send_report(payload):
             print("Dashboard rejected report:", data.get("error"))
     except Exception as e:
         print("Could not send report:", e)
+        if is_cert_error(e):
+            on_cert_error()
 
 
 # =============================================================================

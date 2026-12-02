@@ -36,6 +36,7 @@ INA219 (dirty, 0x41) ─┘   (CircuitPython code.py)               │  ▲
 |---|---|
 | `firmware/code.py` | Runs on the ESP32: reads sensors, integrates energy, decides, reports |
 | `firmware/solar_decision.py` | The decision math (pure Python, unit-tested on a laptop) |
+| `firmware/root_certs.py` | Root CA certificates the board trusts for HTTPS to Vercel |
 | `firmware/settings.toml.example` | Wi-Fi + API settings template for the CIRCUITPY drive |
 | `tests/` | `python3 -m unittest discover -s tests` |
 | `web/` | Vercel project: dashboard (`index.html`) + API (`api/price`, `api/report`, `api/reports`) |
@@ -54,13 +55,17 @@ the panels are swapped — change `CLEAN_PANEL_ADDR` / `DIRTY_PANEL_ADDR` in `co
 
 ## Setting up the board
 
-1. Copy `firmware/code.py` and `firmware/solar_decision.py` to the `CIRCUITPY` drive.
+1. Copy `firmware/code.py`, `firmware/solar_decision.py` and `firmware/root_certs.py` to the `CIRCUITPY` drive.
+   (`root_certs.py` is required for HTTPS: CircuitPython's built-in certificate list lacks the
+   Google Trust Services root that `*.vercel.app` uses, which shows up as `MBEDTLS_ERR_X509_FATAL_ERROR`.)
 2. Libraries in `CIRCUITPY/lib`: `adafruit_ina219`, `adafruit_register`, `adafruit_bus_device`,
    `adafruit_requests`, `adafruit_connection_manager`, `neopixel`, `adafruit_pixelbuf`
    (`pip install circup && circup install adafruit_ina219 adafruit_requests neopixel`).
 3. Create `CIRCUITPY/settings.toml` from `firmware/settings.toml.example`.
    Without Wi-Fi the board still works, using `FALLBACK_PRICE_PER_KWH` and terminal output only.
 4. Open the serial console (Mu, `screen /dev/cu.usbmodem* 115200`, or the VS Code serial monitor).
+   Close Thonny when you're not using it: while it holds the serial port it stops `code.py`, so no reports are sent.
+   On campus use `bucknell_iot` (open network; register the board's MAC at mydevices.bucknell.edu).
 
 Manager inputs are at the top of `code.py`: `ANNUAL_KWH`, `CLEANING_HOURLY_WAGE`,
 `CLEANING_HOURS`, `CLEANING_SUPPLIES`, `PRICE_STATE`. For the demo, `DECISION_INTERVAL_S = 60`;
