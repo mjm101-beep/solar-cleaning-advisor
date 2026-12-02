@@ -17,6 +17,8 @@
     --ok-bg: #e7f6ea;    --ok-ink: #006c10;    --ok-dot: #0aac23;
     --wait-bg: #eef1f5;  --wait-ink: #4a5361;  --wait-dot: #8a94a3;
     --accent: #1b64be; --accent-bg: #e8f1fc;
+    --mtn-back: #e4e8ee; --mtn-mid: #d3dae3; --mtn-front: #c3ccd7;
+    --panel: #257de0; --panel-edge: #1b64be; --dust: #b8895a; --dust-edge: #93683d; --sun: #f5b301; --moon: #aab2bf;
     --radius: 14px;
   }
   @media (prefers-color-scheme: dark) {
@@ -30,18 +32,9 @@
       --ok-bg: #12301a;    --ok-ink: #53c556;    --ok-dot: #0aac23;
       --wait-bg: #23262b;  --wait-ink: #b8c0cc;  --wait-dot: #8a94a3;
       --accent: #6aabf1; --accent-bg: #16263a;
+      --mtn-back: #23272d; --mtn-mid: #2c3139; --mtn-front: #363d47;
+      --panel: #338ced; --panel-edge: #6aabf1; --dust: #b8895a; --dust-edge: #d9a978; --sun: #f5b301; --moon: #7d8592;
     }
-  }
-  :root[data-theme="dark"] {
-    color-scheme: dark;
-    --page: #0b0b0b; --surface: #191919; --raised: #222326;
-    --text: #efefef; --text-2: #9c9c9c;
-    --border: rgba(255, 255, 255, 0.10); --grid: #303030; --axis: #474747;
-    --series-clean: #338ced; --series-dirty: #e76624; --series-ref: #9c9c9c;
-    --clean-bg: #3a1616; --clean-ink: #ff8a80; --clean-dot: #dc3c3d;
-    --ok-bg: #12301a;    --ok-ink: #53c556;    --ok-dot: #0aac23;
-    --wait-bg: #23262b;  --wait-ink: #b8c0cc;  --wait-dot: #8a94a3;
-    --accent: #6aabf1; --accent-bg: #16263a;
   }
   * { box-sizing: border-box; }
   body {
@@ -49,6 +42,8 @@
     font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
   }
   a { color: inherit; text-decoration: none; }
+  a.link { color: var(--accent); }
+  a.link:hover { text-decoration: underline; }
 
   /* app bar */
   .appbar { position: sticky; top: 0; z-index: 10; background: var(--surface); border-bottom: 1px solid var(--border); }
@@ -69,6 +64,7 @@
   .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; }
   h2 { font-size: 15px; margin: 0 0 12px; font-weight: 600; }
   .muted { color: var(--text-2); }
+  .small { font-size: 13px; }
   section { margin-top: 12px; scroll-margin-top: 72px; }
 
   /* site header */
@@ -98,6 +94,7 @@
   }
   .btn:hover { border-color: var(--accent); }
   .btn:disabled { opacity: .5; cursor: default; }
+  .btn.sm { padding: 6px 10px; font-size: 13px; border-radius: 8px; }
 
   /* KPI tiles */
   .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: 12px 0; }
@@ -117,8 +114,22 @@
   .legend span { display: inline-flex; align-items: center; gap: 6px; }
   .legend i { width: 14px; height: 2px; border-radius: 2px; display: inline-block; }
   .legend i.dash { background: repeating-linear-gradient(90deg, var(--series-ref) 0 4px, transparent 4px 7px) !important; }
+  .legend i.sw { width: 14px; height: 9px; border-radius: 2px; transform: skewX(-18deg); }
 
-  /* device / price / settings cards */
+  /* field visual */
+  .field-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 16px; margin-bottom: 4px; }
+  .field-head h2 { margin: 0; }
+  .scene { width: 100%; height: auto; display: block; margin: 4px 0 8px; }
+  .scene .pv { stroke-width: 0.8; transition: fill .6s ease, stroke .6s ease; }
+  .scene .pv.ok { fill: var(--panel); stroke: var(--panel-edge); }
+  .scene .pv.dusty { fill: var(--dust); stroke: var(--dust-edge); }
+  .scene .pv.night { fill-opacity: .55; }
+  .scene .pv.pop { transform-box: fill-box; transform-origin: 50% 100%; animation: pop .45s cubic-bezier(.2, .9, .3, 1.3) both; }
+  @keyframes pop { from { opacity: 0; transform: translateY(8px) scale(.4); } to { opacity: 1; transform: none; } }
+  @media (prefers-reduced-motion: reduce) { .scene .pv.pop { animation: none; } .scene .pv { transition: none; } }
+  .field-foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 16px; font-size: 13px; color: var(--text-2); }
+
+  /* device / price / cost cards */
   .head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
   .head h2 { margin: 0; }
   .status { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; }
@@ -127,21 +138,25 @@
   dl.kv { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 14px; margin: 0; font-size: 14px; }
   dl.kv dt { color: var(--text-2); }
   dl.kv dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  dl.kv dd.total { font-weight: 700; }
   .big { font-size: 30px; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
   .big small { font-size: 15px; font-weight: 500; color: var(--text-2); }
-  .tag { display: inline-block; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; padding: 2px 7px; border-radius: 6px; background: var(--raised); color: var(--text-2); }
+  .tag { display: inline-block; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; padding: 2px 7px; border-radius: 6px; background: var(--raised); color: var(--text-2); white-space: nowrap; }
+  .tag.edited { background: var(--accent-bg); color: var(--accent); }
   .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; }
 
-  /* calculator */
-  .calc { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; align-items: end; }
+  /* settings */
+  .groups { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+  fieldset { border: 1px solid var(--border); border-radius: 12px; padding: 14px; margin: 0; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
+  legend.g { font-size: 13px; font-weight: 700; padding: 0 6px; margin-left: -6px; }
   label.f { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--text-2); }
-  label.f input {
+  label.f input, label.f select {
     font: inherit; color: var(--text); background: var(--page); border: 1px solid var(--border);
     border-radius: 8px; padding: 8px 10px; width: 100%;
   }
-  .calc-out { margin-top: 14px; padding: 12px 14px; border-radius: 10px; font-weight: 600; }
-  .calc-out.CLEAN { background: var(--clean-bg); color: var(--clean-ink); }
-  .calc-out.DO_NOT_CLEAN { background: var(--ok-bg); color: var(--ok-ink); }
+  label.f input:focus, label.f select:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+  .sum { margin-top: auto; padding-top: 8px; border-top: 1px dashed var(--border); font-size: 13px; font-weight: 600; }
+  .src { font-size: 12px; margin: 12px 0 0; }
 
   /* table */
   .table-wrap { overflow-x: auto; }
@@ -158,7 +173,7 @@
   footer { color: var(--text-2); font-size: 12px; margin-top: 28px; text-align: center; }
 
   @media (max-width: 860px) {
-    .grid3 { grid-template-columns: minmax(0, 1fr); }
+    .grid3, .groups { grid-template-columns: minmax(0, 1fr); }
     .user .meta { display: none; }
   }
   @media (max-width: 760px) {
@@ -178,7 +193,8 @@
     <a class="brand" href="#overview"><span class="logo">☀️</span>SolarClean</a>
     <nav>
       <a href="#overview" class="on">Overview</a>
-      <a href="#device">Devices</a>
+      <a href="#field">Field</a>
+      <a href="#device">Device</a>
       <a href="#history">History</a>
       <a href="#settings">Site settings</a>
     </nav>
@@ -212,6 +228,29 @@
 
   <div class="kpis" id="kpis"></div>
 
+  <section class="card" id="field">
+    <div class="field-head">
+      <h2 id="fieldTitle">Your solar field</h2>
+      <span class="muted small" id="fieldStats"></span>
+    </div>
+    <svg class="scene" id="scene" viewBox="0 0 1000 340" role="img" aria-labelledby="sceneDesc">
+      <desc id="sceneDesc">Mountain drawing filled with solar panel icons; brown icons show the share of power lost to dirt.</desc>
+      <g id="sky"></g>
+      <path id="mtnBack" fill="var(--mtn-back)"></path>
+      <path id="mtnMid" fill="var(--mtn-mid)"></path>
+      <path id="mtnFront" fill="var(--mtn-front)"></path>
+      <g id="panels"></g>
+    </svg>
+    <div class="field-foot">
+      <div class="legend" style="margin:0">
+        <span><i class="sw" style="background:var(--panel)"></i>Clean panels</span>
+        <span><i class="sw" style="background:var(--dust)"></i>Dusty: share = power lost to dirt</span>
+        <span id="iconScale"></span>
+      </div>
+      <span id="fieldCaption"></span>
+    </div>
+  </section>
+
   <section class="grid3" id="device">
     <div class="card">
       <div class="head"><h2>Your device</h2><span class="status off" id="devStatus"><span class="dot" id="devDot"></span><span id="devStatusText">Checking…</span></span></div>
@@ -224,8 +263,8 @@
       <dl class="kv" id="priceInfo"></dl>
     </div>
     <div class="card">
-      <div class="head"><h2>Decision rule</h2><span class="tag">Your inputs</span></div>
-      <dl class="kv" id="ruleInfo"></dl>
+      <div class="head"><h2>Cost of one cleaning</h2><a class="link small" href="#settings">Edit</a></div>
+      <dl class="kv" id="costInfo"></dl>
     </div>
   </section>
 
@@ -261,15 +300,16 @@
   </section>
 
   <section class="card" id="settings">
-    <div class="head"><h2>Site settings · what-if</h2><span class="tag">Not saved</span></div>
-    <p class="muted" style="margin:-4px 0 12px;font-size:13px">Your site's numbers, pre-filled with the latest measurement and today's price. Change them to see how the decision would move.</p>
-    <div class="calc">
-      <label class="f">Power lost to dirt (%)<input id="cLoss" type="number" step="0.01" min="0" max="100"></label>
-      <label class="f">Field output (kWh / day)<input id="cKwh" type="number" step="10" min="0"></label>
-      <label class="f">Electricity price ($ / kWh)<input id="cPrice" type="number" step="0.001" min="0"></label>
-      <label class="f">Cost to clean the field ($)<input id="cCost" type="number" step="10" min="0"></label>
+    <div class="head">
+      <h2>Site settings</h2>
+      <span style="display:flex;gap:8px;align-items:center">
+        <span class="tag" id="settingsTag">Bucknell defaults</span>
+        <button class="btn sm" id="resetBtn" type="button">Reset to Bucknell</button>
+      </span>
     </div>
-    <div class="calc-out" id="calcOut"></div>
+    <p class="muted small" style="margin:-4px 0 12px">Every number on this page comes from these settings plus the device's measured power loss. Changes apply instantly and are saved in this browser.</p>
+    <form class="groups" id="settingsForm" autocomplete="off" onsubmit="return false"></form>
+    <p class="muted src" id="sources"></p>
   </section>
 
   <footer>SolarClean prototype · ECEG 301 Team 5 · ESP32-S3 + 2 × INA219 → Vercel API → Supabase · Prices: U.S. EIA Open Data</footer>
@@ -279,14 +319,27 @@
 <script>
 // ---- Prototype "signed-in" profile (no real accounts in the prototype) ----
 const USER = { name: "Solar Field Manager", role: "Site admin", initials: "FM" };
-const SITE = {
-  name: "Bucknell Solar Field",
-  place: "Lewisburg, Union County, PA",
-  lat: 40.955, lon: -76.884,
-  state: "PA", sector: "COM", sectorName: "Commercial",
-  annualKwh: 600000,
-  wage: 25, hours: 24, supplies: 150,
+
+// Defaults = Bucknell University's campus array ("Bison Solar", Encore Renewable Energy, in service Dec 2022).
+//   1.76 MWp DC (EIA lists ~1.4 MW AC), fixed tilt 25° facing south, ~7 acres by the golf course,
+//   ~2.0 GWh/yr generation (EIA data via GridInfo), ~5,000 panels (count from the 2021 project announcement).
+// Cleaning cost is our estimate: ~5,000 panels at ~80 panels per crew-hour ≈ 64 h, plus DI water/equipment.
+const DEFAULT_SITE = {
+  name: "Bucknell University Solar Array",
+  place: "Bucknell campus, by the golf course · Lewisburg, PA",
+  panels: 5000,
+  capacityKw: 1760,
+  annualKwh: 2000000,
+  hours: 64,
+  wage: 25,
+  supplies: 400,
+  state: "PA",
+  sector: "COM",
 };
+const BUCKNELL_COORDS = { lat: 40.9418, lon: -76.8936 };
+const SECTORS = { COM: "Commercial", IND: "Industrial", RES: "Residential" };
+const STORE_KEY = "solarclean.site.v1";
+
 const DEVICE = {
   name: "Test-panel rig #1",
   id: "D0:CF:13:0A:F5:7C",
@@ -296,6 +349,8 @@ const DEVICE = {
   interval: "every 60 s (demo)",
 };
 const ONLINE_WINDOW_MS = 3 * 60 * 1000;   // device reports every 60 s
+const DAYS = 365;
+const LOSS_THRESHOLD = 1;                 // % - below this the two panels are within sensor tolerance
 
 const $ = (id) => document.getElementById(id);
 const LABEL = { CLEAN: "Clean the panels", DO_NOT_CLEAN: "Do not clean", INSUFFICIENT_LIGHT: "Waiting for sunlight" };
@@ -304,8 +359,118 @@ const money = (n) => (Number(n) < 0 ? "−$" : "$") + Math.abs(Number(n)).toLoca
 const num = (n, d = 0) => Number(n).toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d });
 const fmtTime = (iso) => new Date(iso).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit", second: "2-digit" });
 const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
-const cleaningCost = SITE.wage * SITE.hours + SITE.supplies;
 
+// ---------------------------------------------------------------- site settings
+function loadSite() {
+  try { return { ...DEFAULT_SITE, ...JSON.parse(localStorage.getItem(STORE_KEY) || "{}") }; }
+  catch (e) { return { ...DEFAULT_SITE }; }
+}
+let S = loadSite();
+const cleaningCost = () => S.hours * S.wage + S.supplies;
+const isDefault = () => Object.keys(DEFAULT_SITE).every((k) => String(S[k]) === String(DEFAULT_SITE[k]));
+function saveSite() {
+  if (isDefault()) localStorage.removeItem(STORE_KEY);
+  else localStorage.setItem(STORE_KEY, JSON.stringify(S));
+}
+
+const FIELDS = [
+  { group: "field", key: "name", label: "Site name", type: "text" },
+  { group: "field", key: "place", label: "Location", type: "text" },
+  { group: "field", key: "panels", label: "Number of solar panels", type: "number", step: 100, min: 0 },
+  { group: "field", key: "capacityKw", label: "Capacity (kW DC)", type: "number", step: 10, min: 0 },
+  { group: "field", key: "annualKwh", label: "Average output (kWh per year)", type: "number", step: 10000, min: 0 },
+  { group: "cost", key: "hours", label: "Crew hours per cleaning", type: "number", step: 1, min: 0 },
+  { group: "cost", key: "wage", label: "Hourly wage ($)", type: "number", step: 0.5, min: 0 },
+  { group: "cost", key: "supplies", label: "Water, supplies & equipment ($)", type: "number", step: 10, min: 0 },
+  { group: "price", key: "state", label: "State (2-letter code)", type: "text", maxlength: 2 },
+  { group: "price", key: "sector", label: "Customer type", type: "select", options: SECTORS },
+];
+const GROUPS = { field: "The solar field", cost: "Cost of one cleaning", price: "Electricity price" };
+
+function buildForm() {
+  const form = $("settingsForm");
+  form.innerHTML = "";
+  for (const [g, title] of Object.entries(GROUPS)) {
+    const fs = document.createElement("fieldset");
+    fs.innerHTML = `<legend class="g">${title}</legend>`;
+    for (const f of FIELDS.filter((x) => x.group === g)) {
+      const lab = document.createElement("label"); lab.className = "f"; lab.textContent = f.label;
+      let el;
+      if (f.type === "select") {
+        el = document.createElement("select");
+        for (const [v, t] of Object.entries(f.options)) el.add(new Option(t, v));
+      } else {
+        el = document.createElement("input"); el.type = f.type;
+        if (f.type === "number") { el.step = f.step; el.min = f.min; el.inputMode = "decimal"; }
+        if (f.maxlength) { el.maxLength = f.maxlength; el.style.textTransform = "uppercase"; }
+      }
+      el.id = "set_" + f.key;
+      el.value = S[f.key];
+      el.addEventListener(f.type === "number" || f.type === "text" && f.key !== "state" ? "input" : "change", () => onSetting(f, el));
+      lab.append(el); fs.append(lab);
+    }
+    const sum = document.createElement("div"); sum.className = "sum"; sum.id = "sum_" + g;
+    fs.append(sum);
+    form.append(fs);
+  }
+}
+
+function onSetting(f, el) {
+  let v = el.value;
+  if (f.type === "number") {
+    v = parseFloat(v);
+    if (!isFinite(v) || v < 0) return;              // ignore half-typed / invalid numbers
+  } else if (f.key === "state") {
+    v = v.trim().toUpperCase();
+    if (!/^[A-Z]{2}$/.test(v)) { el.value = S.state; return; }
+    el.value = v;
+  }
+  if (S[f.key] === v) return;
+  S[f.key] = v;
+  saveSite();
+  if (f.key === "state" || f.key === "sector") loadPrice();
+  renderAll();
+}
+
+$("resetBtn").addEventListener("click", () => {
+  const priceChanged = S.state !== DEFAULT_SITE.state || S.sector !== DEFAULT_SITE.sector;
+  S = { ...DEFAULT_SITE };
+  saveSite();
+  for (const f of FIELDS) $("set_" + f.key).value = S[f.key];
+  if (priceChanged) loadPrice();
+  renderAll();
+});
+
+// ---------------------------------------------------------------- economics
+// The device measures the power loss; dollars are worked out from the site settings,
+// per day = a year of losses / 365. Clean when one cleaning pays for itself in under a year.
+function econ(r) {
+  const cost = cleaningCost();
+  const price = Number(r.price_per_kwh);
+  const fieldDay = S.annualKwh / DAYS;
+  const be = S.annualKwh * price > 0 ? (cost / (S.annualKwh * price)) * 100 : null;
+  if (r.decision === "INSUFFICIENT_LIGHT") return { dark: true, decision: "INSUFFICIENT_LIGHT", cost, price, fieldDay, be };
+  const loss = Number(r.loss_percent);
+  const kwhDay = (loss / 100) * fieldDay;
+  const dollarsDay = kwhDay * price;
+  const payback = dollarsDay > 0 ? cost / dollarsDay : null;
+  const decision = loss >= LOSS_THRESHOLD && payback !== null && payback < DAYS ? "CLEAN" : "DO_NOT_CLEAN";
+  return { dark: false, decision, cost, price, fieldDay, loss, kwhDay, dollarsDay, payback, be };
+}
+function days(n) {
+  if (n === null || n === undefined || !isFinite(n)) return "never";
+  if (n > 3650) return "over 10 years";
+  return `${num(n)} day${Math.round(n) === 1 ? "" : "s"}`;
+}
+function reasonFor(r, e = econ(r)) {
+  if (e.dark) return `The cleaned panel averaged ${num(r.clean_power_w, 4)} W — too dark to compare the panels.`;
+  if (e.loss < LOSS_THRESHOLD) return `Only ${num(e.loss, 2)}% loss — within sensor and panel tolerance.`;
+  if (e.decision === "CLEAN") return `Dirt costs ${money(e.dollarsDay)} per day — the ${money(e.cost)} cleaning pays for itself in ${days(e.payback)}.`;
+  return `Dirt costs ${money(e.dollarsDay)} per day — the ${money(e.cost)} cleaning would take ${days(e.payback)} to pay off, longer than a year.`;
+}
+
+// ---------------------------------------------------------------- state
+let reports = [];
 let latest = null;
 let price = null;
 let charts = {};
@@ -318,24 +483,6 @@ function kv(el, pairs) {
     el.append(dt, dd);
   }
 }
-
-const DAYS = 365;
-// The database stores a year of losses (the project spec); everything is shown per day.
-function perDay(r) {
-  const kwh = r.kwh_lost / DAYS, dollars = r.dollars_lost / DAYS;
-  return { field: r.annual_kwh / DAYS, kwh, dollars, payback: dollars > 0 ? r.cleaning_cost / dollars : null };
-}
-function days(n) {
-  if (n === null || !isFinite(n)) return "never";
-  if (n > 3650) return "over 10 years";
-  return `${num(n)} day${Math.round(n) === 1 ? "" : "s"}`;
-}
-
-function breakEven(r) {
-  const denom = r.annual_kwh * r.price_per_kwh;
-  return denom > 0 ? (r.cleaning_cost / denom) * 100 : null;
-}
-
 function ago(iso) {
   const s = Math.round((Date.now() - new Date(iso).getTime()) / 1000);
   if (s < 60) return `${s}s ago`;
@@ -344,49 +491,57 @@ function ago(iso) {
   return `${Math.round(s / 86400)} days ago`;
 }
 
-function reasonFor(r) {
-  if (r.decision === "INSUFFICIENT_LIGHT") return `The cleaned panel averaged ${num(r.clean_power_w, 4)} W — too dark to compare the panels.`;
-  const be = breakEven(r);
-  const d = perDay(r);
-  if (r.decision === "CLEAN") return `Dirt costs ${money(d.dollars)} per day — the ${money(r.cleaning_cost)} cleaning pays for itself in ${days(d.payback)}.`;
-  if (be !== null && r.loss_percent < 1) return `Only ${num(r.loss_percent, 2)}% loss — within sensor and panel tolerance.`;
-  return `Dirt costs ${money(d.dollars)} per day — the ${money(r.cleaning_cost)} cleaning would take ${days(d.payback)} to pay off, longer than a year.`;
-}
-
 function txtReport(r) {
-  const be = breakEven(r), d = perDay(r), dark = r.decision === "INSUFFICIENT_LIGHT";
+  const e = econ(r);
   const line = "=".repeat(52), thin = "-".repeat(52);
   return [
-    line, "  SOLAR PANEL CLEANING REPORT", `  ${SITE.name} - ${SITE.place}`, "  " + new Date(r.created_at).toLocaleString(), line,
+    line, "  SOLAR PANEL CLEANING REPORT", `  ${S.name} - ${S.place}`, "  " + new Date(r.created_at).toLocaleString(), line,
     `Device                 : ${DEVICE.id}`,
     `Cleaned panel power    : ${num(r.clean_power_w, 4)} W`,
     `Uncleaned panel power  : ${num(r.dirty_power_w, 4)} W`,
     r.period_seconds ? `Measured over          : ${r.period_seconds} s (${r.sample_count} samples)` : null,
-    `Power lost to dirt     : ${num(r.loss_percent, 2)} %`, thin,
-    `Field output per day   : ${num(d.field, 1)} kWh`,
-    `Energy lost per day    : ${dark ? "- (too dark)" : num(d.kwh, 1) + " kWh"}`,
-    `Electricity price      : $${num(r.price_per_kwh, 4)} /kWh  (${r.price_source})`,
-    `Money lost per day     : ${dark ? "- (too dark)" : money(d.dollars)}`,
-    `Cost to clean          : ${money(r.cleaning_cost)}`,
-    dark ? null : `Cleaning pays off in   : ${days(d.payback)} (clean if under ${DAYS})`,
-    be !== null ? `Break-even power loss  : ${num(be, 2)} %` : null, thin,
-    `>>> DECISION: ${LABEL[r.decision].toUpperCase()}`, "    " + reasonFor(r), line,
+    `Power lost to dirt     : ${e.dark ? "- (too dark)" : num(e.loss, 2) + " %"}`, thin,
+    `Field                  : ${num(S.panels)} panels, ${num(S.capacityKw)} kW`,
+    `Field output per day   : ${num(e.fieldDay, 1)} kWh`,
+    `Energy lost per day    : ${e.dark ? "- (too dark)" : num(e.kwhDay, 1) + " kWh"}`,
+    `Electricity price      : $${num(e.price, 4)} /kWh  (${r.price_source})`,
+    `Money lost per day     : ${e.dark ? "- (too dark)" : money(e.dollarsDay)}`,
+    `Cost to clean          : ${money(e.cost)}  (${S.hours} h x ${money(S.wage)}/h + ${money(S.supplies)})`,
+    e.dark ? null : `Cleaning pays off in   : ${days(e.payback)} (clean if under ${DAYS})`,
+    e.be !== null ? `Break-even power loss  : ${num(e.be, 2)} %` : null, thin,
+    `>>> DECISION: ${LABEL[e.decision].toUpperCase()}`, "    " + reasonFor(r, e), line,
   ].filter(Boolean).join("\n") + "\n";
 }
 
-function renderStatic() {
+// ---------------------------------------------------------------- renderers
+function renderHeader() {
   $("userName").textContent = USER.name;
   $("userRole").textContent = USER.role;
   $("userInitials").textContent = USER.initials;
-  $("siteName").textContent = SITE.name;
-  $("sitePlace").textContent = "📍 " + SITE.place;
-  $("siteCoords").textContent = `${Math.abs(SITE.lat).toFixed(3)}° ${SITE.lat >= 0 ? "N" : "S"}, ${Math.abs(SITE.lon).toFixed(3)}° ${SITE.lon >= 0 ? "E" : "W"}`;
-  kv($("ruleInfo"), [
-    ["Field output", `${num(SITE.annualKwh / DAYS)} kWh/day`],
-    ["Cleaning labor", `${SITE.hours} h × ${money(SITE.wage)}/h`],
-    ["Supplies", money(SITE.supplies)],
-    ["Cost to clean", money(cleaningCost)],
-    ["Clean when", `pays for itself in < ${DAYS} days`],
+  $("siteName").textContent = S.name;
+  $("sitePlace").textContent = "📍 " + S.place;
+  $("siteCoords").textContent = S.place === DEFAULT_SITE.place
+    ? `${BUCKNELL_COORDS.lat.toFixed(3)}° N, ${Math.abs(BUCKNELL_COORDS.lon).toFixed(3)}° W` : "";
+  $("fieldTitle").textContent = S.name === DEFAULT_SITE.name ? "Bucknell's solar field" : "Your solar field";
+}
+
+function renderSettingsSummary() {
+  $("sum_field").textContent = `≈ ${num(S.annualKwh / DAYS)} kWh per day`;
+  $("sum_cost").textContent = `= ${money(cleaningCost())} per cleaning`;
+  $("sum_price").textContent = price ? `${price.provider === "fallback" ? "Fallback" : "Live"}: $${num(price.price_per_kwh, 4)} per kWh` : "Loading…";
+  const tag = $("settingsTag");
+  tag.textContent = isDefault() ? "Bucknell defaults" : "Edited · saved in this browser";
+  tag.className = "tag" + (isDefault() ? "" : " edited");
+  $("resetBtn").disabled = isDefault();
+}
+
+function renderCost() {
+  kv($("costInfo"), [
+    ["Crew labor", `${num(S.hours)} h × ${money(S.wage)}/h`],
+    ["Labor cost", money(S.hours * S.wage)],
+    ["Water & supplies", money(S.supplies)],
+    ["Total", money(cleaningCost()), "total"],
+    ["Clean when", `pays back in < ${DAYS} days`],
   ]);
 }
 
@@ -416,54 +571,47 @@ function renderPrice() {
   $("priceBig").innerHTML = `$${num(p, 4)}<small> /kWh</small>`;
   $("priceSource").textContent = price.provider === "fallback"
     ? "Price service unavailable — using the last known value."
-    : `${SITE.sectorName} average for ${SITE.state}, U.S. Energy Information Administration.`;
+    : `${SECTORS[S.sector]} average for ${S.state}, U.S. Energy Information Administration.`;
   $("priceTag").textContent = price.provider === "fallback" ? "Fallback" : "Live";
   const period = price.period ? new Date(price.period + "-01T12:00:00Z").toLocaleString("en-US", { month: "long", year: "numeric", timeZone: "UTC" }) : "—";
   kv($("priceInfo"), [
-    ["Location", SITE.state],
-    ["Customer type", SITE.sectorName],
+    ["Location", S.state],
+    ["Customer type", SECTORS[S.sector]],
     ["Data month", period],
     ["Updated", new Date(price.fetched_at).toLocaleDateString()],
   ]);
-  $("chipPrice").textContent = `⚡ $${num(p, 4)}/kWh · ${SITE.state}`;
-  fillCalc();
+  $("chipPrice").textContent = `⚡ $${num(p, 4)}/kWh · ${S.state}`;
+  renderSettingsSummary();
 }
 
 function renderHero(r) {
-  $("hero").className = "card hero " + (r ? r.decision : "NONE");
-  if (!r) return;
-  $("heroBadge").textContent = (r.decision === "CLEAN" ? "⚠ " : r.decision === "DO_NOT_CLEAN" ? "✓ " : "☾ ") + "Latest decision · " + fmtTime(r.created_at);
-  $("heroDecision").textContent = LABEL[r.decision];
-  $("heroReason").textContent = reasonFor(r) + (r.notified ? " You were notified." : "");
+  if (!r) { $("hero").className = "card hero NONE"; return; }
+  const e = econ(r);
+  $("hero").className = "card hero " + e.decision;
+  $("heroBadge").textContent = (e.decision === "CLEAN" ? "⚠ " : e.decision === "DO_NOT_CLEAN" ? "✓ " : "☾ ") + "Latest decision · " + fmtTime(r.created_at);
+  $("heroDecision").textContent = LABEL[e.decision];
+  $("heroReason").textContent = reasonFor(r, e) + (r.notified ? " You were notified." : "");
   $("downloadBtn").disabled = false;
 }
 
 function renderKpis(r) {
   const k = $("kpis");
   if (!r) { k.innerHTML = ""; return; }
-  const be = breakEven(r);
-  if (r.decision === "INSUFFICIENT_LIGHT") {
-    // Too dark: no loss can be measured, so don't show $0 / 0 % as if it were a result.
-    const dark = `too dark to measure (${num(r.clean_power_w, 3)} W vs ${num(r.dirty_power_w, 3)} W)`;
-    const t = [
-      ["Power lost to dirt", "—", "", dark],
-      ["Energy lost / day", "—", "", "needs daylight"],
-      ["Money lost / day", "—", "", "needs daylight"],
-      ["Cost to clean", money(r.cleaning_cost), "", "labor + supplies"],
-      ["Cleaning pays off in", "—", "", be === null ? "" : `worth it above ${num(be, 2)} % loss`],
-    ];
-    k.innerHTML = t.map(([l, v]) => `<div class="card kpi"><div class="label">${l}</div><div class="value">${v}</div><div class="note"></div></div>`).join("");
-    [...k.querySelectorAll(".note")].forEach((el, i) => { el.textContent = t[i][3]; });
-    return;
-  }
-  const d = perDay(r);
-  const pay = d.payback === null ? ["never", ""] : d.payback > 3650 ? ["10+", "years"] : [num(d.payback), "days"];
-  const tiles = [
-    ["Power lost to dirt", num(r.loss_percent, 2), "%", `${num(r.clean_power_w, 3)} W vs ${num(r.dirty_power_w, 3)} W`],
-    ["Energy lost / day", num(d.kwh, 1), "kWh", `of ${num(d.field)} kWh/day field output`],
-    ["Money lost / day", money(d.dollars), "", "kWh lost × price"],
-    ["Cost to clean", money(r.cleaning_cost), "", "labor + supplies"],
-    ["Cleaning pays off in", pay[0], pay[1], `clean if under ${DAYS} days`],
+  const e = econ(r);
+  const tiles = e.dark ? [
+    ["Power lost to dirt", "—", "", `too dark to measure (${num(r.clean_power_w, 3)} W vs ${num(r.dirty_power_w, 3)} W)`],
+    ["Energy lost / day", "—", "", "needs daylight"],
+    ["Money lost / day", "—", "", "needs daylight"],
+    ["Cost to clean", money(e.cost), "", "labor + supplies"],
+    ["Cleaning pays off in", "—", "", e.be === null ? "" : `worth it above ${num(e.be, 2)} % loss`],
+  ] : [
+    ["Power lost to dirt", num(e.loss, 2), "%", `${num(r.clean_power_w, 3)} W vs ${num(r.dirty_power_w, 3)} W`],
+    ["Energy lost / day", num(e.kwhDay, 1), "kWh", `of ${num(e.fieldDay)} kWh/day field output`],
+    ["Money lost / day", money(e.dollarsDay), "", "kWh lost × price"],
+    ["Cost to clean", money(e.cost), "", "labor + supplies"],
+    e.payback === null ? ["Cleaning pays off in", "never", "", "no measurable loss"]
+      : e.payback > 3650 ? ["Cleaning pays off in", "10+", "years", `clean if under ${DAYS} days`]
+      : ["Cleaning pays off in", num(e.payback), "days", `clean if under ${DAYS} days`],
   ];
   k.innerHTML = tiles.map(([l, v, u]) =>
     `<div class="card kpi"><div class="label">${l}</div><div class="value">${v}${u ? `<span class="unit">${u}</span>` : ""}</div><div class="note"></div></div>`).join("");
@@ -473,14 +621,15 @@ function renderKpis(r) {
 function renderTable(rows) {
   const tb = $("rows");
   if (!rows.length) { tb.innerHTML = `<tr><td colspan="8" class="empty muted">No reports yet — your device sends one every measuring period.</td></tr>`; return; }
-  tb.innerHTML = rows.slice(0, 50).map((r) => `<tr>
-    <td>${fmtTime(r.created_at)}</td>
-    <td>${num(r.clean_power_w, 4)}</td><td>${num(r.dirty_power_w, 4)}</td>
-    ${r.decision === "INSUFFICIENT_LIGHT"
-      ? `<td>—</td><td>—</td><td>—</td>`
-      : `<td>${num(r.loss_percent, 2)}</td><td>${money(perDay(r).dollars)}</td><td>${days(perDay(r).payback)}</td>`}
-    <td>${num(r.price_per_kwh, 4)}</td>
-    <td><span class="pill ${r.decision}">${SHORT[r.decision]}${r.notified ? " · notified" : ""}</span></td></tr>`).join("");
+  tb.innerHTML = rows.slice(0, 50).map((r) => {
+    const e = econ(r);
+    const mid = e.dark ? `<td>—</td><td>—</td><td>—</td>`
+      : `<td>${num(e.loss, 2)}</td><td>${money(e.dollarsDay)}</td><td>${days(e.payback)}</td>`;
+    return `<tr><td>${fmtTime(r.created_at)}</td>
+      <td>${num(r.clean_power_w, 4)}</td><td>${num(r.dirty_power_w, 4)}</td>${mid}
+      <td>${num(r.price_per_kwh, 4)}</td>
+      <td><span class="pill ${e.decision}">${SHORT[e.decision]}${r.notified ? " · notified" : ""}</span></td></tr>`;
+  }).join("");
 }
 
 function chartBase(yTitle) {
@@ -509,7 +658,7 @@ function renderCharts(rows) {
     ],
     lossChart: [
       { label: "Loss (%)", data: data.map((r) => r.loss_percent), borderColor: css("--series-clean"), backgroundColor: css("--series-clean") },
-      { label: "Break-even (%)", data: data.map((r) => breakEven(r)), borderColor: css("--series-ref"), backgroundColor: css("--series-ref"), borderDash: [4, 3], borderWidth: 1.5 },
+      { label: "Break-even (%)", data: data.map((r) => econ(r).be), borderColor: css("--series-ref"), backgroundColor: css("--series-ref"), borderDash: [4, 3], borderWidth: 1.5 },
     ],
   };
   for (const id of Object.keys(sets)) {
@@ -518,29 +667,103 @@ function renderCharts(rows) {
   }
 }
 
-function calc() {
-  const loss = parseFloat($("cLoss").value) || 0, kwhDay = parseFloat($("cKwh").value) || 0;
-  const p = parseFloat($("cPrice").value) || 0, cost = parseFloat($("cCost").value) || 0;
-  const lostDay = (loss / 100) * kwhDay * p;
-  const payback = lostDay > 0 ? cost / lostDay : null;
-  const clean = loss >= 1 && payback !== null && payback < DAYS;
-  const out = $("calcOut");
-  out.className = "calc-out " + (clean ? "CLEAN" : "DO_NOT_CLEAN");
-  const be = kwhDay * p > 0 ? ` · worth it above ${num((cost / (kwhDay * DAYS * p)) * 100, 2)} % loss` : "";
-  out.textContent = `${clean ? "⚠ Clean" : "✓ Don't clean"} — dirt costs ${money(lostDay)}/day, so the ${money(cost)} cleaning pays for itself in ${days(payback)}${be}`;
+// ---------------------------------------------------------------- mountain scene
+// Minimal mountains; the front hill fills with panel icons (1 icon ≈ 100 real panels) from the
+// bottom up. The share of brown "dusty" icons equals the measured power loss.
+const SW = 1000, SH = 340, BASE = 340;
+const frontHill = (x) => BASE - 205 * Math.exp(-(((x - 520) / 300) ** 2)) - 45 * Math.exp(-(((x - 120) / 110) ** 2)) - 30 * Math.exp(-(((x - 900) / 120) ** 2));
+function curvePath(fn) {
+  let d = `M0,${SH} L0,${fn(0).toFixed(1)}`;
+  for (let x = 10; x <= SW; x += 10) d += ` L${x},${fn(x).toFixed(1)}`;
+  return d + ` L${SW},${SH} Z`;
 }
-const CALC_IDS = ["cLoss", "cKwh", "cPrice", "cCost"];
-CALC_IDS.forEach((id) => $(id).addEventListener("input", () => { $("cKwh").dataset.touched = 1; calc(); }));
+const ridge = (pts) => (x) => {             // piecewise-linear ridge line
+  for (let i = 1; i < pts.length; i++) if (x <= pts[i][0]) {
+    const [x0, y0] = pts[i - 1], [x1, y1] = pts[i];
+    return y0 + (y1 - y0) * (x - x0) / (x1 - x0);
+  }
+  return pts[pts.length - 1][1];
+};
+const backRidge = ridge([[0, 170], [110, 95], [215, 150], [330, 60], [455, 140], [560, 85], [690, 150], [800, 70], [905, 125], [1000, 95]]);
+const midRidge = ridge([[0, 215], [140, 160], [260, 205], [390, 140], [520, 195], [660, 150], [780, 210], [890, 165], [1000, 200]]);
 
-function fillCalc() {
-  if ($("cKwh").dataset.touched) return;
-  $("cLoss").value = latest && latest.decision !== "INSUFFICIENT_LIGHT" ? Number(latest.loss_percent).toFixed(2) : 3;
-  $("cKwh").value = (SITE.annualKwh / DAYS).toFixed(1);
-  $("cPrice").value = (price ? price.price_per_kwh : latest ? Number(latest.price_per_kwh) : 0.1374).toFixed(4);
-  $("cCost").value = cleaningCost;
-  calc();
+const PANEL_W = 17, PANEL_H = 8, ROW_DY = 15, COL_DX = 23;
+const SLOTS = (() => {
+  const out = [];
+  for (let row = 0, y = BASE - 12; y > 110; row++, y -= ROW_DY) {
+    for (let x = 8 + (row % 2) * (COL_DX / 2); x < SW - 20; x += COL_DX) {
+      const onHill = [x - 3, x + PANEL_W / 2, x + PANEL_W].every((xx) => y - 4 > frontHill(xx) && frontHill(xx) < BASE - 45);
+      if (onHill) out.push([x, y]);
+    }
+  }
+  // the array grows outward from the middle of the hillside
+  const d = ([x, y]) => ((x - 520) / 2.2) ** 2 + (y - 262) ** 2;
+  return out.sort((a, b) => d(a) - d(b));
+})();
+const ORDER = (() => {                       // fixed shuffle so the same icons turn dusty as loss grows
+  const idx = SLOTS.map((_, i) => i);
+  let seed = 7;
+  for (let i = idx.length - 1; i > 0; i--) {
+    seed = (seed * 16807) % 2147483647;
+    const j = seed % (i + 1);
+    [idx[i], idx[j]] = [idx[j], idx[i]];
+  }
+  return idx;
+})();
+let sceneCount = -1;
+
+function renderScene() {
+  $("mtnBack").setAttribute("d", curvePath(backRidge));
+  $("mtnMid").setAttribute("d", curvePath(midRidge));
+  $("mtnFront").setAttribute("d", curvePath(frontHill));
+
+  const e = latest ? econ(latest) : null;
+  const night = !e || e.dark;
+  $("sky").innerHTML = night
+    ? `<circle cx="870" cy="58" r="20" fill="var(--moon)"/><circle cx="880" cy="51" r="18" fill="var(--surface)"/>`
+    : `<circle cx="870" cy="58" r="24" fill="var(--sun)"/>` +
+      Array.from({ length: 8 }, (_, i) => {
+        const a = (i * Math.PI) / 4, c = Math.cos(a), s = Math.sin(a);
+        return `<line x1="${870 + c * 32}" y1="${58 + s * 32}" x2="${870 + c * 42}" y2="${58 + s * 42}" stroke="var(--sun)" stroke-width="3" stroke-linecap="round"/>`;
+      }).join("");
+
+  // pick a round icon scale so the array covers at most ~75% of the hill
+  const SCALES = [1, 2, 5, 10, 25, 50, 100, 250, 500, 1000, 2500, 5000, 10000, 25000, 50000, 100000];
+  const scale = SCALES.find((k) => S.panels / k <= SLOTS.length * 0.75) || SCALES[SCALES.length - 1];
+  const n = Math.min(Math.round(S.panels / scale), SLOTS.length);
+  const lossPct = e && !e.dark ? e.loss : 0;
+  const dustyN = Math.round(n * Math.min(lossPct, 100) / 100);
+  const dusty = new Set(ORDER.filter((i) => i < n).slice(0, dustyN));
+  const g = $("panels");
+  const rebuild = n !== sceneCount;
+  if (rebuild) {
+    const step = n > 0 ? Math.min(14, 1600 / n) : 0;
+    g.innerHTML = SLOTS.slice(0, n).map(([x, y], i) =>
+      `<polygon class="pv pop" style="animation-delay:${Math.round(i * step)}ms" points="${x + 3},${y - PANEL_H} ${x + PANEL_W + 3},${y - PANEL_H} ${x + PANEL_W},${y} ${x},${y}"/>`).join("");
+    sceneCount = n;
+  }
+  [...g.children].forEach((p, i) => { p.setAttribute("class", `pv${rebuild ? " pop" : ""} ${dusty.has(i) ? "dusty" : "ok"}${night ? " night" : ""}`); });
+
+  $("fieldStats").textContent = `${num(S.panels)} panels · ${num(S.capacityKw / 1000, 2)} MW · ≈ ${num(S.annualKwh / DAYS)} kWh/day`;
+  $("iconScale").textContent = n ? `1 icon = ${num(scale)} panel${scale === 1 ? "" : "s"}` : "";
+  $("fieldCaption").textContent = !e ? "Waiting for the first measurement."
+    : e.dark ? "Too dark to measure dirt right now — panels shown without dust."
+    : `${num(e.loss, 1)}% of the field's power is lost to dirt — about ${money(e.dollarsDay)} a day.`;
 }
 
+function renderAll() {
+  renderHeader();
+  renderSettingsSummary();
+  renderCost();
+  renderHero(latest);
+  renderKpis(latest);
+  renderScene();
+  renderTable(reports);
+  renderCharts(reports);
+  renderPrice();
+}
+
+// ---------------------------------------------------------------- misc wiring
 $("downloadBtn").addEventListener("click", () => {
   if (!latest) return;
   const blob = new Blob([txtReport(latest)], { type: "text/plain" });
@@ -551,7 +774,6 @@ $("downloadBtn").addEventListener("click", () => {
   URL.revokeObjectURL(a.href);
 });
 
-// highlight the nav item for the section in view
 const navLinks = [...document.querySelectorAll("nav a")];
 addEventListener("scroll", () => {
   let current = navLinks[0];
@@ -562,34 +784,46 @@ addEventListener("scroll", () => {
   navLinks.forEach((a) => a.classList.toggle("on", a === current));
 }, { passive: true });
 
+$("sources").innerHTML = `Bucknell defaults: 1.76 MW DC (≈1.4 MW AC) array on ~7 acres by the golf course, fixed 25° tilt facing south, in service since December 2022, ≈2.0 million kWh per year, ~5,000 panels. Sources:
+  <a class="link" href="https://encorerenewableenergy.com/project/bucknell-university-solar" target="_blank" rel="noopener">Encore Renewable Energy</a> ·
+  <a class="link" href="https://www.gridinfo.com/plant/er-bison-solar-csg/66097" target="_blank" rel="noopener">EIA plant data (GridInfo)</a> ·
+  <a class="link" href="https://www.bucknell.edu/news/bucknell-partners-encore-renewable-energy-install-solar-project" target="_blank" rel="noopener">Bucknell news</a>.
+  Cleaning cost is an estimate (~80 panels per crew-hour plus water and equipment).`;
+
 async function loadReports() {
   try {
     const res = await fetch("/api/reports?limit=300", { cache: "no-store" });
-    const { reports = [] } = await res.json();
+    ({ reports = [] } = await res.json());
     latest = reports[0] || null;
-    renderHero(latest); renderKpis(latest); renderTable(reports); renderCharts(reports); renderDevice(); fillCalc();
+    renderHero(latest); renderKpis(latest); renderScene(); renderTable(reports); renderCharts(reports); renderDevice();
   } catch (e) {
     $("devStatusText").textContent = "Can't reach server";
   }
 }
 
+let priceReq = 0;
 async function loadPrice() {
+  const mine = ++priceReq;
   try {
-    const res = await fetch(`/api/price?state=${SITE.state}&sector=${SITE.sector}`);
-    price = await res.json();
+    const res = await fetch(`/api/price?state=${encodeURIComponent(S.state)}&sector=${S.sector}`);
+    const data = await res.json();
+    if (mine !== priceReq) return;               // a newer request superseded this one
+    if (!res.ok) throw new Error(data.error || res.status);
+    price = data;
     renderPrice();
   } catch (e) {
     $("priceSource").textContent = "Couldn't load the price right now.";
   }
 }
 
-renderStatic();
+buildForm();
+renderAll();
 renderDevice();
 loadReports();
 loadPrice();
 setInterval(loadReports, 30000);
 setInterval(renderDevice, 10000);
-matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { Object.values(charts).forEach((c) => c.destroy()); charts = {}; loadReports(); });
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { Object.values(charts).forEach((c) => c.destroy()); charts = {}; renderCharts(reports); });
 </script>
 </body>
 </html>

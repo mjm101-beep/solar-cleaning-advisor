@@ -70,6 +70,13 @@ the panels are swapped — change `CLEAN_PANEL_ADDR` / `DIRTY_PANEL_ADDR` in `co
    Close Thonny when you're not using it: while it holds the serial port it stops `code.py`, so no reports are sent.
    On campus use `bucknell_iot` (open network; register the board's MAC at mydevices.bucknell.edu).
 
+Defaults are **Bucknell University's campus array** ("Bison Solar", Encore Renewable Energy, Dec 2022):
+1.76 MW DC (~1.4 MW AC), ~5,000 panels on ~7 acres by the golf course, fixed 25° tilt facing south,
+~2.0 million kWh/yr (EIA data via GridInfo). Cleaning cost is an estimate: 64 crew-hours × $25 + $400 = $2,000.
+The dashboard's **Site settings** panel starts from these values; edits are saved in the browser and
+re-price every measurement (the device supplies the measured % loss). The field card draws the array on a
+hillside — 1 icon per N panels, with the brown share equal to the measured power loss.
+
 Manager inputs are at the top of `code.py`: `ANNUAL_KWH`, `CLEANING_HOURLY_WAGE`,
 `CLEANING_HOURS`, `CLEANING_SUPPLIES`, `PRICE_STATE`. For the demo, `DECISION_INTERVAL_S = 60`;
 a real deployment would use `86400` (once a day, like the flow diagram).

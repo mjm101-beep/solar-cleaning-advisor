@@ -23,17 +23,19 @@ from adafruit_ina219 import INA219, ADCResolution
 import solar_decision as sd
 
 # =============================================================================
-# USER INPUTS  (example values - the solar field manager changes these)
+# USER INPUTS  (defaults = Bucknell University's campus solar array; keep in sync with the dashboard)
 # =============================================================================
-# Average energy the manager's solar field produces per year.
-# Example: a ~500 kW field in Pennsylvania makes about 600,000 kWh/yr.
-ANNUAL_KWH = 600000
+# Average energy the solar field produces per year.
+# Bucknell's 1.76 MW DC array (~5,000 panels, by the golf course) makes about
+# 2.0 million kWh/yr (EIA data) = ~5,480 kWh per day.
+ANNUAL_KWH = 2000000
 
 # Cost to clean the whole field once = hourly wage * hours worked + supplies.
-# Example: 3 workers x 8 h = 24 labor-hours at $25/h, plus $150 of water/cleanser.
+# Estimate: ~5,000 panels at ~80 panels per crew-hour = 64 labor-hours at $25/h,
+# plus $400 of deionized water, brushes and equipment rental  -> $2,000 per cleaning.
 CLEANING_HOURLY_WAGE = 25.00   # $/hour
-CLEANING_HOURS = 24            # total labor-hours
-CLEANING_SUPPLIES = 150.00     # $ water, cleanser, equipment
+CLEANING_HOURS = 64            # total labor-hours
+CLEANING_SUPPLIES = 400.00     # $ water, cleanser, equipment
 CLEANING_COST = sd.cleaning_cost(CLEANING_HOURLY_WAGE, CLEANING_HOURS, CLEANING_SUPPLIES)
 
 # Where the field is - used to look up the electricity price (2-letter state code).
