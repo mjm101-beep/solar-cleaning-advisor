@@ -3,6 +3,7 @@
 Tells a solar-field manager whether cleaning the panels is worth the money.
 
 - **Dashboard:** https://solar-cleaning-advisor-siore.vercel.app
+  (prototype UI: shown as a signed-in site manager with one paired ESP32; accounts/pairing are mocked, the data, price and decisions are live)
 - **Price API:** https://solar-cleaning-advisor-siore.vercel.app/api/price?state=PA
 - **Push alerts:** install the free ntfy app and subscribe to the topic stored in the Vercel env var `NTFY_TOPIC`
 
