@@ -212,7 +212,7 @@
 
   <section class="grid3" id="device">
     <div class="card">
-      <div class="head"><h2>Connected device</h2><span class="status off" id="devStatus"><span class="dot" id="devDot"></span><span id="devStatusText">Checking…</span></span></div>
+      <div class="head"><h2>Your device</h2><span class="status off" id="devStatus"><span class="dot" id="devDot"></span><span id="devStatusText">Checking…</span></span></div>
       <dl class="kv" id="devInfo"></dl>
     </div>
     <div class="card">
@@ -376,13 +376,14 @@ function renderStatic() {
 }
 
 function renderDevice() {
-  // Prototype: the rig is always shown as paired/connected; "live" when a report arrived recently.
-  const live = latest && Date.now() - new Date(latest.created_at).getTime() < ONLINE_WINDOW_MS;
-  $("devStatus").className = "status on";
-  $("devDot").className = "dot on";
-  $("devStatusText").textContent = live ? "Online · live" : "Connected";
-  $("chipDot").className = "dot on";
-  $("chipDevice").textContent = "1 device · connected";
+  // Online only if the device has actually reported recently; otherwise say when it was last heard from.
+  const online = latest && Date.now() - new Date(latest.created_at).getTime() < ONLINE_WINDOW_MS;
+  const statusText = online ? "Online" : latest ? `Offline · last seen ${ago(latest.created_at)}` : "No reports yet";
+  $("devStatus").className = "status " + (online ? "on" : "off");
+  $("devDot").className = "dot" + (online ? " on" : "");
+  $("devStatusText").textContent = statusText;
+  $("chipDot").className = "dot" + (online ? " on" : "");
+  $("chipDevice").textContent = `1 device · ${online ? "online" : latest ? "offline" : "no reports yet"}`;
   kv($("devInfo"), [
     ["Name", DEVICE.name],
     ["Device ID", DEVICE.id, "mono"],
@@ -552,6 +553,7 @@ renderDevice();
 loadReports();
 loadPrice();
 setInterval(loadReports, 30000);
+setInterval(renderDevice, 10000);
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { Object.values(charts).forEach((c) => c.destroy()); charts = {}; loadReports(); });
 </script>
 </body>
