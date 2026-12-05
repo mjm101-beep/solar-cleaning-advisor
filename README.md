@@ -20,8 +20,7 @@ decision       = CLEAN if $ lost > $ to clean, else DO NOT CLEAN (manager input:
 Everything is **displayed per day** (dashboard, .txt report, email, serial): kWh lost/day and $ lost/day = yearly ÷ 365,
 plus "cleaning pays for itself in N days" = cost to clean ÷ $ lost per day. CLEAN ⇔ N < 365, the same rule as above.
 
-The result is printed to the serial terminal, shown on the board's NeoPixel
-(red = clean, green = don't clean, blue = too dark), and — when Wi-Fi is set up —
+The result is printed to the serial terminal, and — when Wi-Fi is set up —
 sent to the web dashboard, which stores it in Supabase and notifies the manager.
 
 ```
@@ -112,7 +111,7 @@ insert into private.device_tokens (token_hash, device_id)
 values (encode(sha256(convert_to('<new token>', 'UTF8')), 'hex'), 'my-device');
 ```
 
-## Limitations / notes for the report
+## Limitations
 
 - Two panels are never identical; `PANEL_MATCH_FACTOR` corrects for that (measure clean/dirty ratio while both are clean).
 - INA219 accuracy ≈ ±1 %, load resistors ±5 % → losses under `LOSS_THRESHOLD_PERCENT` (1 %) are treated as noise.
